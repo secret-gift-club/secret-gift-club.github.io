@@ -32,7 +32,7 @@ const FESTIVALS = {
   },
   diwali: {
     label: "🪔 Diwali", top: "Happy", title: "Diwali", emoji: "🪔", center: "diyas", decor: "kandil", flower: "marigold", fall: "confetti", riser: "skylanterns",
-    banner: "Shubh Deepavali", sub: "May the diyas light up your life", hint: "🪔 Diye jal rahe hain",
+    banner: "Festival of Lights", sub: "May the diyas light up your life", hint: "🪔 Diye jal rahe hain",
     look: {
       dark: true, panel: "rgba(30,6,40,.55)", panelLine: "#ffb703", happy: "#ffd166", title: "gold", band: "#ff9933", bandInk: "#3b0a12",
       wishInk: "#fff7e6", accent: "#ffb703", closeInk: "#ffd166", balloons: ["#ff9933", "#ff3d7f", "#ffd166"], rose: "#ff8c00",
@@ -52,7 +52,7 @@ const FESTIVALS = {
   },
   holi: {
     label: "🎨 Holi", top: "Happy", title: "Holi", emoji: "🎨", center: "pots", decor: "splash", flower: "splash", fall: "dust", riser: "balloons",
-    banner: "Rang Barse!", sub: "Rangon bhari shubhkamnayein", hint: "🎨 Gulal ud raha hai",
+    banner: "Let the Colours Fly!", sub: "Wishing you a bright, colourful Holi", hint: "🎨 Gulal ud raha hai",
     look: {
       dark: false, panel: "rgba(255,255,255,.72)", panelLine: "#ec4899", happy: "#7c3aed", title: "#ec4899", band: "#facc15", bandInk: "#6d28d9",
       wishInk: "#3b0764", accent: "#ec4899", closeInk: "#16a34a", balloons: ["#ec4899", "#facc15", "#22c55e"], rose: "#ec4899",
@@ -62,7 +62,7 @@ const FESTIVALS = {
   },
   eid: {
     label: "🌙 Eid", top: "Eid", title: "Mubarak", emoji: "🌙", center: "lanterns", decor: "moon", flower: "marigold", fall: "confetti", riser: "skylanterns",
-    banner: "Chaand Mubarak", sub: "Wishing you peace, joy & barakah", hint: "🏮 Lalten jal rahi hain", vibes: true,
+    banner: "Eid Blessings", sub: "Wishing you peace, joy & barakah", hint: "🏮 Lalten jal rahi hain", vibes: true,
     look: {
       dark: true, panel: "rgba(2,40,30,.55)", panelLine: "#e8c766", happy: "#fef3c7", title: "gold", band: "#e8c766", bandInk: "#064e3b",
       wishInk: "#ecfdf5", accent: "#e8c766", closeInk: "#e8c766", balloons: ["#e8c766", "#34d399", "#ffffff"], rose: "#f59e0b",
@@ -72,7 +72,7 @@ const FESTIVALS = {
   },
   rakhi: {
     label: "🪢 Raksha Bandhan", top: "Happy", title: "Raksha Bandhan", emoji: "🪢", center: "rakhi", decor: "marigold", flower: "marigold", fall: "confetti", riser: "hearts",
-    banner: "Bhai-Behen ka Pyaar", sub: "A bond of love, forever", hint: "🪢 Rakhi ke moti chamak rahe hain",
+    banner: "Brother & Sister, Always", sub: "A bond of love, forever", hint: "🪢 Rakhi ke moti chamak rahe hain",
     look: {
       dark: false, panel: "rgba(255,255,255,.72)", panelLine: "#f59e0b", happy: "#9a3412", title: "#e11d48", band: "#fbbf24", bandInk: "#7c2d12",
       wishInk: "#431407", accent: "#e11d48", closeInk: "#c2410c", balloons: ["#f43f5e", "#fbbf24", "#fb923c"], rose: "#fb923c",
@@ -1287,26 +1287,92 @@ const circlePhoto = (g, img, L, zoom, posY) => {
   g.stroke();
 };
 
-const placeholder = (g, circle) => {
+// no photo: the card's own emblem where the photo would be, so a card without one
+// is whole: light rays, a glowing medallion in the theme's ring, the card's emoji in it
+const EMOJI_FONT = `"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+const emblem = (g, L, K) => {
+  const cx = 285, cy = 490, r = 175;
+  const tint = /^#[0-9a-f]{6}$/i.test(L.accent || "") ? L.accent : "#ec4899";
   g.save();
-  g.fillStyle = "rgba(255,255,255,.35)";
-  if (circle) {
+  // rays turning out from behind it
+  g.save();
+  g.translate(cx, cy);
+  const rays = g.createRadialGradient(0, 0, r * 0.6, 0, 0, r * 2.2);
+  rays.addColorStop(0, `${tint}55`);
+  rays.addColorStop(1, `${tint}00`);
+  g.fillStyle = rays;
+  for (let i = 0; i < 18; i++) {
+    g.rotate((Math.PI * 2) / 18);
     g.beginPath();
-    g.arc(285, 470, 225, 0, Math.PI * 2);
+    g.moveTo(0, 0);
+    g.lineTo(r * 2.2, -r * 0.2);
+    g.lineTo(r * 2.2, r * 0.2);
     g.fill();
-  } else g.fillRect(60, 160, 440, 640);
-  g.fillStyle = "rgba(40,40,70,.35)";
-  g.beginPath();
-  g.arc(285, 400, 85, 0, Math.PI * 2);
-  g.fill();
-  g.beginPath();
-  g.ellipse(285, 640, 160, 130, 0, Math.PI, 0);
-  g.fill();
-  g.fillStyle = "rgba(30,30,60,.8)";
-  g.font = "600 30px sans-serif";
-  g.textAlign = "center";
-  g.fillText("Yahan photo aayegi", 285, 560);
+  }
   g.restore();
+  // its glow
+  const halo = g.createRadialGradient(cx, cy, r * 0.8, cx, cy, r * 1.45);
+  halo.addColorStop(0, L.dark ? `${tint}88` : "rgba(255,255,255,.9)");
+  halo.addColorStop(1, `${tint}00`);
+  g.fillStyle = halo;
+  g.beginPath();
+  g.arc(cx, cy, r * 1.45, 0, Math.PI * 2);
+  g.fill();
+  // the ring
+  g.shadowColor = L.glow || "rgba(0,0,0,.4)";
+  g.shadowBlur = 36;
+  const ring = g.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+  ring.addColorStop(0, "#fff7d1");
+  ring.addColorStop(0.45, tint);
+  ring.addColorStop(0.7, "#b8862b");
+  ring.addColorStop(1, "#fff3b0");
+  g.fillStyle = ring;
+  g.beginPath();
+  g.arc(cx, cy, r + 16, 0, Math.PI * 2);
+  g.fill();
+  g.shadowBlur = 0;
+  // the face: lit from the top left
+  const face = g.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.1, cx, cy, r);
+  if (L.dark) {
+    face.addColorStop(0, "#3a2a4a");
+    face.addColorStop(1, "#0d0814");
+  } else {
+    face.addColorStop(0, "#ffffff");
+    face.addColorStop(1, `${tint}40`);
+    g.fillStyle = "#ffffff"; // under the tint, so the ring doesn't show through
+    g.beginPath();
+    g.arc(cx, cy, r, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.fillStyle = face;
+  g.beginPath();
+  g.arc(cx, cy, r, 0, Math.PI * 2);
+  g.fill();
+  g.strokeStyle = "rgba(255,255,255,.75)";
+  g.lineWidth = 3;
+  g.beginPath();
+  g.arc(cx, cy, r + 30, 0, Math.PI * 2);
+  g.stroke();
+  g.setLineDash([4, 12]);
+  g.beginPath();
+  g.arc(cx, cy, r - 14, 0, Math.PI * 2);
+  g.stroke();
+  g.setLineDash([]);
+  // the emoji, big, with a soft shadow
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.font = `${Math.round(r * 1.15)}px ${EMOJI_FONT}`;
+  g.shadowColor = "rgba(0,0,0,.35)";
+  g.shadowBlur = 18;
+  g.shadowOffsetY = 8;
+  g.fillText(K.emoji || "🎉", cx, cy + 8);
+  g.restore();
+  // sparkles round the ring
+  const rs = rng(41);
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2 + rs() * 0.4, d = r + 50 + rs() * 40;
+    sparkle(g, cx + Math.cos(a) * d, cy + Math.sin(a) * d, 7 + rs() * 9, L.sparkle || "#fff2b0");
+  }
 };
 
 // the age / years as a medal by the title
@@ -1384,9 +1450,15 @@ const paintPhotoPoster = (opts = {}) => {
   const g = c.getContext("2d");
   g.clearRect(0, 0, W, H);
   g.textBaseline = "alphabetic";
+  // 🧊 one depth layer only (the 3D stage pulls them apart): "back" the sky and frame,
+  // "mid" the photo / emblem and the words, "front" the centrepiece, flowers and gifts
+  const part = opts.part || null;
+  const has = (p) => !part || part === p;
 
   // background: their photo (toned to the theme), else the theme's own
-  if (background) {
+  if (!has("back")) {
+    /* not this layer */
+  } else if (background) {
     cover(g, background, 0, 0, W, H);
     if (L.dark) {
       g.fillStyle = "rgba(10,4,20,.45)";
@@ -1413,7 +1485,7 @@ const paintPhotoPoster = (opts = {}) => {
     g.fillStyle = sky;
     g.fillRect(0, 0, W, H);
   }
-  if (!background) {
+  if (!background && has("back")) {
     const r = rng(anni ? 7 : 3);
     for (let i = 0; i < (L.bokeh || L.dark ? 26 : 14); i++) {
       const x = r() * W, y = r() * H * (L.dark ? 1 : 0.5), rad = 14 + r() * 48;
@@ -1424,7 +1496,7 @@ const paintPhotoPoster = (opts = {}) => {
     }
   }
   // light rays behind the words (dark looks)
-  if (L.dark) {
+  if (L.dark && has("back")) {
     g.save();
     g.translate(795, 300);
     g.fillStyle = L.glow ? "rgba(255,62,200,.06)" : "rgba(255,220,130,.07)";
@@ -1439,10 +1511,14 @@ const paintPhotoPoster = (opts = {}) => {
     g.restore();
   }
 
-  // the person / couple
-  if (photo) (circle ? circlePhoto(g, photo, L, zoom, posY) : sidePhoto(g, photo, zoom, posY));
-  else placeholder(g, circle);
+  // the person / couple; no photo: the card's own emblem in its place
+  if (has("mid")) {
+    if (photo) (circle ? circlePhoto(g, photo, L, zoom, posY) : sidePhoto(g, photo, zoom, posY));
+    else emblem(g, L, K);
+  }
 
+  const base = opts.layer === "base" || !!part; // without what moves (drawPosterMotion draws that)
+  if (has("mid")) {
   // what the words sit on: a white glow (classic) or a glass panel
   if (L.fade) {
     const fade = g.createLinearGradient(500, 0, 700, 0);
@@ -1475,7 +1551,6 @@ const paintPhotoPoster = (opts = {}) => {
   }
   if (L.corners) corners(g, L.rose);
 
-  const base = opts.layer === "base"; // without what moves (drawPosterMotion draws that)
   // the words
   const cx = 795;
   const years = K.blow ? ordinal(opts.age) : "";
@@ -1568,15 +1643,18 @@ const paintPhotoPoster = (opts = {}) => {
     g.fillText(`— ${by}`, cx, y + 122);
     g.globalAlpha = 1;
   }
+  }
 
   // the corner's flowers, the centrepiece (its lights not lit yet), the gifts
-  drawFlowers(g, DRAW, K.flower, L);
-  drawCenter(g, DRAW, K.center, { year: yearOf(opts), cakeLabel: K.cake });
-  gift(g, 880, 920, 150, 140, L.gifts[0][0], L.gifts[0][1]);
-  gift(g, 760, 985, 110, 80, L.gifts[1][0], L.gifts[1][1]);
+  if (has("front")) {
+    drawFlowers(g, DRAW, K.flower, L);
+    drawCenter(g, DRAW, K.center, { year: yearOf(opts), cakeLabel: K.cake });
+    gift(g, 880, 920, 150, 140, L.gifts[0][0], L.gifts[0][1]);
+    gift(g, 760, 985, 110, 80, L.gifts[1][0], L.gifts[1][1]);
+  }
 
   // a gold frame round the whole card (royal)
-  if (L.border) {
+  if (L.border && has("back")) {
     g.save();
     const gr = g.createLinearGradient(0, 0, W, H);
     gr.addColorStop(0, "#f6e27a");
@@ -1792,6 +1870,391 @@ const drawPosterMotion = (g, opts = {}, t = 0, show = {}) => {
   if (show.popup !== false && dt > 0.6) popUp(g, opts, L, dt - 0.6);
 };
 
+/**
+ * 🎬 Effects over the whole card, frame by frame (the preview, the video, the
+ * GIF and the poster page all draw through drawPosterFrame):
+ *  - cinematic: a slow camera push-in and drift, a teal / orange film grade,
+ *    a warm light leak wandering across, vignette, film grain, letterbox bars;
+ *  - 3d: the card standing on a dark stage, swaying in perspective, with a
+ *    shine sliding over it, its shadow and a reflection on the floor.
+ * At t = 0 (animation off, the saved picture) each is a still in that look.
+ */
+const POSTER_EFFECTS = { none: "✨ Normal", cinematic: "🎬 Cinematic", "3d": "🧊 3D", movie: "🎥 Movie" };
+/**
+ * 🎥 movie: the "Christmas Magic" film (a Blender short, tools/movie/christmas_magic.py → public/movie/),
+ * a Christmas card's alone (MOVIE_KINDS).
+ * Where only a flat picture can be made (the saved PNG, the GIF) it's drawn as cinematic.
+ */
+const MOVIE_KINDS = ["christmas"];
+const effectsFor = (kind) => Object.entries(POSTER_EFFECTS).filter(([id]) => id !== "movie" || MOVIE_KINDS.includes(kind));
+/** The card's accent colour (its theme / festival), e.g. for the 3D stage's halo. */
+const posterAccent = (opts = {}) => {
+  const a = look(opts.theme, opts.kind).accent;
+  return /^#[0-9a-f]{6}$/i.test(a || "") ? a : "#ec4899";
+};
+const effectOf = (opts = {}) => (POSTER_EFFECTS[opts.effect] ? opts.effect : "none");
+// what's drawn on a flat picture: the movie as cinematic
+const flatEffect = (opts) => (effectOf(opts) === "movie" ? "cinematic" : effectOf(opts));
+
+const CINE_BAR = 46; // letterbox bars, top and bottom
+const cineCam = (t) => ({ s: 1.045 + 0.025 * Math.sin(t * 0.35), dx: Math.sin(t * 0.21) * 12, dy: Math.cos(t * 0.17) * 8 });
+const PERSP = 1700; // the 3D camera's distance
+const CARD_K = 0.78; // the 3D card's size on its stage
+const tiltOf = (t) => ({ a: 0.26 * Math.sin(t * 0.7 + 0.75), cy: 470 + Math.sin(t * 1.1) * 8 });
+
+let fxScratch = null;
+let fxGrain = null;
+const fxCanvas = () => {
+  if (!fxScratch) {
+    fxScratch = document.createElement("canvas");
+    fxScratch.width = POSTER_SIZE;
+    fxScratch.height = POSTER_SIZE;
+  }
+  return fxScratch;
+};
+const grainTile = () => {
+  if (fxGrain) return fxGrain;
+  fxGrain = document.createElement("canvas");
+  fxGrain.width = 192;
+  fxGrain.height = 192;
+  const gg = fxGrain.getContext("2d");
+  const img = gg.createImageData(192, 192);
+  const r = rng(7);
+  for (let i = 0; i < img.data.length; i += 4) {
+    const v = Math.round(r() * 255);
+    img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+    img.data[i + 3] = 255;
+  }
+  gg.putImageData(img, 0, 0);
+  return fxGrain;
+};
+
+const cinematic = (g, c, t) => {
+  const H = POSTER_SIZE;
+  const { s, dx, dy } = cineCam(t);
+  g.save();
+  g.fillStyle = "#000";
+  g.fillRect(0, 0, H, H);
+  g.translate(H / 2 + dx, H / 2 + dy);
+  g.scale(s, s);
+  g.drawImage(c, -H / 2, -H / 2);
+  g.restore();
+
+  g.save();
+  // the film look: shadows to teal, highlights to orange
+  g.globalCompositeOperation = "soft-light";
+  const grade = g.createLinearGradient(0, 0, H, H);
+  grade.addColorStop(0, "rgba(0,150,170,.45)");
+  grade.addColorStop(1, "rgba(255,140,40,.45)");
+  g.fillStyle = grade;
+  g.fillRect(0, 0, H, H);
+  // a warm light leak drifting across the top
+  g.globalCompositeOperation = "screen";
+  const lx = H * (0.5 + 0.55 * Math.sin(t * 0.4 + 2.2)), ly = H * 0.18;
+  const leak = g.createRadialGradient(lx, ly, 0, lx, ly, 560);
+  leak.addColorStop(0, `rgba(255,150,70,${0.22 + 0.08 * Math.sin(t * 0.9)})`);
+  leak.addColorStop(1, "rgba(255,120,40,0)");
+  g.fillStyle = leak;
+  g.fillRect(0, 0, H, H);
+  // vignette
+  g.globalCompositeOperation = "source-over";
+  const vig = g.createRadialGradient(H / 2, H / 2, H * 0.33, H / 2, H / 2, H * 0.74);
+  vig.addColorStop(0, "rgba(0,0,0,0)");
+  vig.addColorStop(1, "rgba(0,0,0,.6)");
+  g.fillStyle = vig;
+  g.fillRect(0, 0, H, H);
+  // film grain, a new pattern each frame (24 a second)
+  const f = Math.floor(t * 24);
+  g.globalCompositeOperation = "overlay";
+  g.globalAlpha = 0.07;
+  g.fillStyle = g.createPattern(grainTile(), "repeat");
+  g.translate(-((f * 73) % 192), -((f * 131) % 192));
+  g.fillRect(0, 0, H + 192, H + 192);
+  g.restore();
+  // letterbox
+  g.fillStyle = "#000";
+  g.fillRect(0, 0, H, CINE_BAR);
+  g.fillRect(0, H - CINE_BAR, H, CINE_BAR);
+};
+
+// 🧊 the card's depth layers on the 3D stage: how far each stands out toward the camera
+// (poster px; the card is 842 px wide there): the sky on the card, the photo / emblem
+// and the words in front of it, the centrepiece, the gifts and what moves furthest out
+const DEPTH_2D = { back: 0, mid: 80, front: 180 };
+
+// where card x (0 … H) of a layer `z` px out lands on the 3D stage, and its size there (f).
+// A layer is shrunk by its nearness, so seen head-on (a = 0) every layer lines up as one card.
+const proj3d = (x, a, z = 0) => {
+  const s = (PERSP - z) / PERSP;
+  const xr = (x - POSTER_SIZE / 2) * CARD_K * s;
+  const f = PERSP / (PERSP + xr * Math.sin(a) - z * Math.cos(a));
+  return { x: POSTER_SIZE / 2 + (xr * Math.cos(a) + z * Math.sin(a)) * f, f: f * s };
+};
+
+// the depth layers of a card, painted once for each look of it (a GIF / video reuses them every frame)
+const idOf = (() => {
+  const ids = new WeakMap();
+  let n = 0;
+  return (o) => {
+    if (!o || typeof o !== "object") return 0;
+    if (!ids.has(o)) ids.set(o, ++n);
+    return ids.get(o);
+  };
+})();
+let depthCache = null;
+let depthVersion = 0;
+const depthLayers = (opts) => {
+  // eslint-disable-next-line no-unused-vars -- left out of the key: what doesn't change the layers
+  const { canvas, photo, background, t, show, effect, layer, part, ...rest } = opts;
+  const fonts = typeof document !== "undefined" && document.fonts ? `${document.fonts.size}${document.fonts.status}` : "";
+  const key = `${JSON.stringify(rest)}|${idOf(photo)}|${idOf(background)}|${fonts}`;
+  if (depthCache?.key === key) return depthCache;
+  const old = depthCache || {};
+  const paint = (p, cv) => paintPhotoPoster({ ...opts, canvas: cv, part: p, effect: "none" });
+  const front = old.front || document.createElement("canvas");
+  front.width = front.height = POSTER_SIZE;
+  depthVersion += 1;
+  depthCache = { key, version: depthVersion, back: paint("back", old.back), mid: paint("mid", old.mid), frontStill: paint("front", old.frontStill), front };
+  return depthCache;
+};
+
+// once the pop-up is up it covers the whole card: from then on the card is one flat layer again
+const popupOn = (opts, t, show = {}) => {
+  if (show.popup === false) return false;
+  const end = kindOf(opts.kind).blow ? show.blowAt : show.popAt;
+  return end != null && t >= end + 0.6;
+};
+
+let layerScratchCv = null;
+const layerScratch = () => {
+  if (!layerScratchCv) {
+    layerScratchCv = document.createElement("canvas");
+    layerScratchCv.width = layerScratchCv.height = POSTER_SIZE;
+  }
+  return layerScratchCv;
+};
+
+const card3d = (g, c, opts, t, D = null) => {
+  const H = POSTER_SIZE;
+  const L = look(opts.theme, opts.kind);
+  const { a, cy } = tiltOf(t);
+  const N = 96;
+  const sw = H / N;
+  // what's drawn, back to front: [canvas, its depth, its strips]
+  const layers = (D ? [[D.back, DEPTH_2D.back], [D.mid, DEPTH_2D.mid], [D.front, DEPTH_2D.front]] : [[c, 0]]).map(([cv, z]) => {
+    const strips = [];
+    for (let i = 0; i <= N; i++) strips.push(proj3d(i * sw, a, z));
+    return { cv, z, strips };
+  });
+  const hAt = (p) => H * CARD_K * p.f;
+  const strips = layers[0].strips; // the card itself (its frame, shadow, shine)
+  const bottom = Math.max(...strips.map((p) => cy + hAt(p) / 2));
+  const tint = /^#[0-9a-f]{6}$/i.test(L.accent || "") ? L.accent : "#ec4899";
+  const drawLayer = (cv, st) => {
+    for (let i = 0; i < N; i++) {
+      const p0 = st[i], p1 = st[i + 1], h = (hAt(p0) + hAt(p1)) / 2;
+      g.drawImage(cv, i * sw, 0, sw, H, p0.x, cy - h / 2, p1.x - p0.x + 0.7, h);
+    }
+  };
+
+  g.save();
+  // the stage: dark, a spotlight from above, a glow on the floor in the card's colour
+  g.fillStyle = "#07050d";
+  g.fillRect(0, 0, H, H);
+  const spot = g.createRadialGradient(H / 2, H * 0.32, 40, H / 2, H * 0.45, H * 0.75);
+  spot.addColorStop(0, "rgba(255,255,255,.16)");
+  spot.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = spot;
+  g.fillRect(0, 0, H, H);
+  const floor = g.createRadialGradient(H / 2, bottom + 40, 10, H / 2, bottom + 40, H * 0.55);
+  floor.addColorStop(0, `${tint}66`);
+  floor.addColorStop(1, `${tint}00`);
+  g.fillStyle = floor;
+  g.fillRect(0, bottom - 200, H, H);
+
+  // its reflection on the floor, fading away (every layer, mirrored at the card's foot)
+  g.save();
+  g.globalAlpha = 0.22;
+  g.translate(0, 2 * bottom);
+  g.scale(1, -1);
+  layers.forEach(({ cv, strips: st }) => {
+    for (let i = 0; i < N; i++) {
+      const p0 = st[i], p1 = st[i + 1], h = (hAt(p0) + hAt(p1)) / 2;
+      g.drawImage(cv, i * sw, 0, sw, H, p0.x, bottom - h, p1.x - p0.x + 0.7, h);
+    }
+  });
+  g.restore();
+  const fade = g.createLinearGradient(0, bottom, 0, H);
+  fade.addColorStop(0, "rgba(7,5,13,.35)");
+  fade.addColorStop(0.7, "rgba(7,5,13,1)");
+  g.fillStyle = fade;
+  g.fillRect(0, bottom, H, H - bottom);
+
+  // a soft shadow under it
+  g.save();
+  g.translate(H / 2, bottom + 6);
+  g.scale(1, 0.12);
+  const sh = g.createRadialGradient(0, 0, 10, 0, 0, H * 0.42);
+  sh.addColorStop(0, "rgba(0,0,0,.75)");
+  sh.addColorStop(1, "rgba(0,0,0,0)");
+  g.fillStyle = sh;
+  g.beginPath();
+  g.arc(0, 0, H * 0.42, 0, Math.PI * 2);
+  g.fill();
+  g.restore();
+
+  // the card itself, strip by strip in perspective
+  drawLayer(layers[0].cv, strips);
+  // a shine sliding over it as it turns, and a thin rim of light
+  const l = strips[0], r = strips[N];
+  g.beginPath();
+  g.moveTo(l.x, cy - hAt(l) / 2);
+  g.lineTo(r.x, cy - hAt(r) / 2);
+  g.lineTo(r.x, cy + hAt(r) / 2);
+  g.lineTo(l.x, cy + hAt(l) / 2);
+  g.closePath();
+  g.save();
+  g.clip();
+  g.globalCompositeOperation = "lighter";
+  const sx = H / 2 - a * 1400;
+  const shine = g.createLinearGradient(sx - 260, 0, sx + 260, H);
+  shine.addColorStop(0, "rgba(255,255,255,0)");
+  shine.addColorStop(0.5, "rgba(255,255,255,.16)");
+  shine.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = shine;
+  g.fillRect(0, 0, H, H);
+  // the far side a little in shadow
+  g.globalCompositeOperation = "source-over";
+  const dim = g.createLinearGradient(l.x, 0, r.x, 0);
+  const dark = `rgba(0,0,0,${Math.min(0.35, Math.abs(a) * 1.1)})`;
+  dim.addColorStop(a > 0 ? 1 : 0, dark);
+  dim.addColorStop(a > 0 ? 0 : 1, "rgba(0,0,0,0)");
+  g.fillStyle = dim;
+  g.fillRect(0, 0, H, H);
+  g.restore();
+  g.strokeStyle = "rgba(255,255,255,.28)";
+  g.lineWidth = 2;
+  g.stroke();
+
+  // the layers standing out in front of it, each casting a soft shadow back onto the card
+  // (each put together off-screen first, so its shadow is cast once, not strip by strip)
+  layers.slice(1).forEach(({ cv, z, strips: st }) => {
+    const o = layerScratch();
+    const og = o.getContext("2d");
+    og.setTransform(1, 0, 0, 1, 0, 0);
+    og.clearRect(0, 0, H, H);
+    for (let i = 0; i < N; i++) {
+      const p0 = st[i], p1 = st[i + 1], h = (hAt(p0) + hAt(p1)) / 2;
+      og.drawImage(cv, i * sw, 0, sw, H, p0.x, cy - h / 2, p1.x - p0.x + 0.7, h);
+    }
+    g.save();
+    g.shadowColor = "rgba(0,0,0,.45)";
+    g.shadowBlur = 10 + z * 0.08;
+    g.shadowOffsetX = -Math.sin(a) * z * 0.12 + 4;
+    g.shadowOffsetY = 6 + z * 0.04;
+    g.drawImage(o, 0, 0, H, H);
+    g.restore();
+  });
+  g.restore();
+};
+
+/**
+ * One whole frame onto `g` (1080 units, whatever transform `g` has): the still
+ * layer, what moves at `t`, and the card's effect (opts.effect) over it all.
+ * In 3D the card stands in depth layers (the words and the centrepiece out in
+ * front), till the pop-up comes up over the whole card.
+ */
+const drawPosterFrame = (g, still, opts = {}, t = 0, show = {}) => {
+  const fx = flatEffect(opts);
+  if (fx === "none") {
+    g.drawImage(still, 0, 0);
+    drawPosterMotion(g, opts, t, show);
+    return;
+  }
+  const c = fxCanvas();
+  const s = c.getContext("2d");
+  s.setTransform(1, 0, 0, 1, 0, 0);
+  s.globalAlpha = 1;
+  s.globalCompositeOperation = "source-over";
+  if (fx === "3d" && !popupOn(opts, t, show)) {
+    const D = depthLayers(opts);
+    const f = D.front.getContext("2d");
+    f.setTransform(1, 0, 0, 1, 0, 0);
+    f.clearRect(0, 0, POSTER_SIZE, POSTER_SIZE);
+    f.drawImage(D.frontStill, 0, 0);
+    drawPosterMotion(f, opts, t, show);
+    card3d(g, c, opts, t, D);
+    return;
+  }
+  s.drawImage(still, 0, 0);
+  drawPosterMotion(s, opts, t, show);
+  if (fx === "cinematic") cinematic(g, c, t);
+  else card3d(g, c, opts, t);
+};
+
+/**
+ * 🧊 One frame for the three.js 3D stage (Poster3DStage): the plain card at `t` onto
+ * `face` (its face, when it isn't in layers), and its depth layers, the front one
+ * at `t` too (the whole card once the pop-up is up). Returns the layers
+ * ({ back, mid, front, version }): what the stage's `layers.current` wants.
+ */
+const stageFrame = (face, still, opts, t = 0, show = {}) => {
+  const flat = { ...opts, effect: "none", popBlur: false };
+  const fg = face.getContext("2d");
+  fg.setTransform(1, 0, 0, 1, 0, 0);
+  drawPosterFrame(fg, still, flat, t, show);
+  const D = depthLayers(flat);
+  const f = D.front.getContext("2d");
+  f.setTransform(1, 0, 0, 1, 0, 0);
+  f.clearRect(0, 0, POSTER_SIZE, POSTER_SIZE);
+  if (popupOn(opts, t, show)) f.drawImage(face, 0, 0);
+  else {
+    f.drawImage(D.frontStill, 0, 0);
+    drawPosterMotion(f, flat, t, show);
+  }
+  return D;
+};
+
+/**
+ * A point tapped on the shown frame (at time t) back on the card itself, for lightAt.
+ * In 3D it's found on the front layer: the lights are on it.
+ */
+const effectPoint = (opts, t, x, y) => {
+  const H = POSTER_SIZE;
+  const fx = flatEffect(opts);
+  if (fx === "cinematic") {
+    const { s, dx, dy } = cineCam(t);
+    return [(x - H / 2 - dx) / s + H / 2, (y - H / 2 - dy) / s + H / 2];
+  }
+  if (fx === "3d") {
+    const { a, cy } = tiltOf(t);
+    const z = DEPTH_2D.front;
+    const k = (PERSP - z) / PERSP;
+    const px = x - H / 2;
+    const sin = Math.sin(a), cos = Math.cos(a);
+    const xr = (px * PERSP - z * (PERSP * sin + px * cos)) / (PERSP * cos - px * sin);
+    const f = (PERSP / (PERSP + xr * sin - z * cos)) * k;
+    return [H / 2 + xr / (CARD_K * k), H / 2 + (y - cy) / (CARD_K * f)];
+  }
+  return [x, y];
+};
+
+/** Where a point of the card (its front layer, in 3D) is shown at time t: effectPoint the other way. */
+const effectProject = (opts, t, x, y) => {
+  const H = POSTER_SIZE;
+  const fx = flatEffect(opts);
+  if (fx === "cinematic") {
+    const { s, dx, dy } = cineCam(t);
+    return [(x - H / 2) * s + H / 2 + dx, (y - H / 2) * s + H / 2 + dy];
+  }
+  if (fx === "3d") {
+    const { a, cy } = tiltOf(t);
+    const p = proj3d(x, a, DEPTH_2D.front);
+    return [p.x, cy + (y - H / 2) * CARD_K * p.f];
+  }
+  return [x, y];
+};
+
 const easeOutBack = (x) => {
   const c1 = 2.2, c3 = c1 + 1;
   return 1 + c3 * (x - 1) ** 3 + c1 * (x - 1) ** 2;
@@ -1847,7 +2310,8 @@ const popUp = (g, opts, L, dt) => {
   // the card behind: dimmed at the edges, softly blurred
   g.save();
   g.globalAlpha = fadeIn;
-  g.filter = `blur(${Math.round(6 * fadeIn)}px)`;
+  // (on the 3D film's stage it's left sharp: the camera's close, and a blurred card just looks out of focus)
+  g.filter = opts.popBlur === false ? "none" : `blur(${Math.round(6 * fadeIn)}px)`;
   g.drawImage(g.canvas, 0, 0, W, W);
   g.filter = "none";
   const vig = g.createRadialGradient(cx, cy, 120, cx, cy, 760);
@@ -2269,7 +2733,7 @@ const giftVoucher = (g, gv, P, dt, cy) => {
   g.shadowColor = "transparent";
   g.font = `italic 600 26px ${PLAYFAIR}`;
   g.fillStyle = "#5a2d0c";
-  const line2 = gv.amount && gv.brand ? `${gv.brand} gift card` : "Aapke liye ek khaas tohfa";
+  const line2 = gv.amount && gv.brand ? `${gv.brand} gift card` : "A special gift for you";
   if (!gv.code) g.fillText(line2, tx, h / 2 - 36);
   else {
     // the code on a white pill
@@ -2307,22 +2771,30 @@ const giftVoucher = (g, gv, P, dt, cy) => {
  * The animated poster as a short video: the candles lit one by one, blown
  * out, then the "Happy Birthday!" pop-up (VIDEO_SHOW);
  * { blob, ext } — an MP4 where the browser can record one, else WebM.
+ * `audio`: a MediaStream to record as its soundtrack; `cues`: [[seconds, fn], …] run on the
+ * video's clock (the sounds, so they land on the frames they belong to).
  */
-const recordPosterVideo = async (opts, { seconds = 10, show = videoShow(opts) } = {}) => {
-  const types = ["video/mp4;codecs=avc1.42E01E", "video/mp4", "video/webm;codecs=vp9", "video/webm"];
+// `target` / `paint(t)`: record another canvas (the 3D view), `paint` setting each moment on it, instead of the card's own frames
+const recordPosterVideo = async (opts, { seconds = 10, show = videoShow(opts), audio = null, cues = [], target = null, paint = null } = {}) => {
+  const types = audio
+    ? ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"]
+    : ["video/mp4;codecs=avc1.42E01E", "video/mp4", "video/webm;codecs=vp9", "video/webm"];
   const type = types.find((ty) => window.MediaRecorder?.isTypeSupported?.(ty));
   if (!type) throw new Error("no recorder");
-  const still = paintPhotoPoster({ ...opts, layer: "base" });
-  const c = document.createElement("canvas");
-  c.width = POSTER_SIZE;
-  c.height = POSTER_SIZE;
-  const g = c.getContext("2d");
-  const draw = (t) => {
-    g.drawImage(still, 0, 0);
-    drawPosterMotion(g, opts, t, show);
-  };
+  let c = target;
+  let draw = paint;
+  if (!c) {
+    const still = paintPhotoPoster({ ...opts, layer: "base" });
+    c = document.createElement("canvas");
+    c.width = POSTER_SIZE;
+    c.height = POSTER_SIZE;
+    const g = c.getContext("2d");
+    draw = (t) => drawPosterFrame(g, still, opts, t, show);
+  }
   draw(0);
-  const rec = new MediaRecorder(c.captureStream(30), { mimeType: type, videoBitsPerSecond: 6_000_000 });
+  const stream = c.captureStream(30);
+  audio?.getAudioTracks().forEach((tr) => stream.addTrack(tr));
+  const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 6_000_000, ...(audio ? { audioBitsPerSecond: 128_000 } : {}) });
   const chunks = [];
   rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
   const stopped = new Promise((resolve) => {
@@ -2330,9 +2802,17 @@ const recordPosterVideo = async (opts, { seconds = 10, show = videoShow(opts) } 
   });
   rec.start();
   const t0 = performance.now();
+  const pending = [...cues].sort((a, b) => a[0] - b[0]);
   await new Promise((resolve) => {
     const step = () => {
       const t = (performance.now() - t0) / 1000;
+      while (pending.length && pending[0][0] <= t) {
+        try {
+          pending.shift()[1]();
+        } catch {
+          /* a sound that couldn't play: the picture goes on */
+        }
+      }
       draw(t);
       if (t < seconds) requestAnimationFrame(step);
       else resolve();
@@ -2366,10 +2846,8 @@ const recordPosterGif = async (opts, { size = 540, fps = 10, seconds = 9, show =
   const delay = Math.round(1000 / fps);
   for (let i = 0; i <= frames; i++) {
     const t = i / fps;
-    g.setTransform(1, 0, 0, 1, 0, 0);
-    g.drawImage(still, 0, 0, size, size);
     g.setTransform(k, 0, 0, k, 0, 0);
-    drawPosterMotion(g, opts, t, show);
+    drawPosterFrame(g, still, opts, t, show);
     const { data } = g.getImageData(0, 0, size, size);
     const palette = quantize(data, 256);
     gif.writeFrame(applyPalette(data, palette), size, size, { palette, delay: i === frames ? hold : delay });
@@ -2395,6 +2873,7 @@ const recordPosterGif = async (opts, { size = 540, fps = 10, seconds = 9, show =
 
 let master = null;
 let echo = null;
+const taps = new Set(); // recorders listening in (a video with sound): every master feeds them
 
 const ctx = () => {
   const c = getSfxContext();
@@ -2404,6 +2883,7 @@ const ctx = () => {
     master = c.createGain();
     master.gain.value = 0.9;
     master.connect(c.destination);
+    taps.forEach((dest) => master.connect(dest));
     // a small room: a second of decaying noise as the impulse
     echo = c.createConvolver();
     const len = Math.floor(c.sampleRate * 1.6);
@@ -2528,6 +3008,32 @@ const playSong = (song, { bpm = 120, delay = 0 } = {}) => {
   return t - c.currentTime;
 };
 
+/**
+ * 🎬 Everything these sounds play, as a MediaStream for a recorder (the poster video's soundtrack).
+ * Returns { stream, stop() }, or null without Web Audio. The sounds still play out loud meanwhile.
+ */
+const recordSound = () => {
+  const c = ctx();
+  if (!c?.createMediaStreamDestination) return null;
+  const dest = c.createMediaStreamDestination();
+  taps.add(dest);
+  master.connect(dest);
+  return {
+    stream: dest.stream,
+    stop: () => {
+      taps.delete(dest);
+      try {
+        master?.disconnect(dest);
+      } catch {
+        /* already gone */
+      }
+    },
+  };
+};
+
+/** How long a song from SONGS lasts (s) at its bpm. */
+const songSeconds = (song) => (song?.notes || []).reduce((sum, [, b]) => sum + b, 0) * (60 / (song?.bpm || 120));
+
 /** Hush everything playing now (a replay, closing the maker). */
 const stopAll = () => {
   if (!master) return;
@@ -2585,6 +3091,6 @@ const SONGS = {
 const songFor = (kind) =>
   SONGS[kind === "christmas" ? "christmas" : kind === "birthday" ? "birthday" : kind === "anniversary" || kind === "eid" ? "gentle" : "festive"];
 
-window.Poster = { POSTER_SIZE, POSTER_KINDS, paintPhotoPoster, drawPosterMotion, kindOf, lightsOf, lightAt, videoShow, voucherOf, rupees,
+window.Poster = { POSTER_SIZE, POSTER_KINDS, paintPhotoPoster, drawPosterMotion, drawPosterFrame, stageFrame, posterAccent, effectPoint, kindOf, lightsOf, lightAt, videoShow, voucherOf, rupees,
   loadPosterFonts, lightChime, blowWhoosh, tada, playSong, songFor, stopAll };
 })();

@@ -18,6 +18,22 @@
     p photo, b background (https / data:image), z zoom, y photo up-down,
     v { b brand, a amount (shown), c code, sc code on the picture too },
     ob the opening button's words (default "🎁 Open your surprise")
+  A card sent in 3D (fx "3d") is shown on the app's own Blender stage, filmed
+  with three.js like a film (stage3d.js + models/poster-stage.glb, made by
+  automation/scripts/build-poster-stage.js); where that can't run, the flat 3D look.
+  🎥 A Christmas card sent as a "movie" (fx "movie") is the "Christmas Magic" film
+  instead: a 30 s Blender 3D short (tools/movie/christmas_magic.py → movie/christmas-magic.mp4),
+  six shots, with the names, a line each, music and sounds in step with it, then the
+  gift card and the credits.
+  Nothing under the card: the film, then the gift card (its code to copy).
+  🎬 It plays as a 20 second film: letterbox, opening titles, subtitles, the
+  lights one by one, the finale (~9.5 s in 3D, ~12 s flat); in 3D the last act
+  on the stage (automation/src/components/panels/PosterFilm.jsx, models/santa.glb):
+  Santa flies in on his sleigh (bells, "Ho ho ho!"), waves, tosses a present
+  down, it opens and a gift card rises out (any other card: the present drops
+  from the sky); then a gift voucher comes as a scratch card (its code under
+  the foil, Copy once it's scratched off), Santa flies off, and the credits at
+  ~20 s.
 -->
 <style>
   :root { --bg: #0b0614; --ink: #fff7fb; --muted: #d9c7e6; --accent: #ff5e9c; --gold: #f6c445; --glass: rgba(255,255,255,.08); --line: rgba(255,255,255,.16); }
@@ -31,7 +47,19 @@
     -webkit-tap-highlight-color: transparent;
   }
   /* just the card: nothing under it */
-  .stage { position: relative; width: min(94vw, calc(100vh - 32px), 640px); min-width: 260px; }
+  .stage { position: relative; width: min(94vw, calc(100vh - 96px), 640px); min-width: 260px; }
+  /* the 3D stage (three.js) in place of the flat card */
+  .stage3d { position: relative; width: 100%; aspect-ratio: 1; border-radius: 18px; overflow: hidden; background: #050309;
+    box-shadow: 0 0 0 1px rgba(255,255,255,.1), 0 24px 70px -12px rgba(255,94,156,.45); touch-action: none; }
+  .stage3d > div { position: absolute; inset: 0; }
+  /* 🎥 the movie: a wide screen */
+  .stage.movie { width: min(94vw, calc((100vh - 96px) * 16 / 9), 960px); }
+  .stage.movie .stage3d { aspect-ratio: 16 / 9; }
+  .stage3d video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; }
+  .stage3d canvas { border-radius: 0; box-shadow: none; }
+  .toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 9; padding: 8px 16px; border-radius: 999px;
+    background: rgba(20,8,30,.9); border: 1px solid var(--line); font-size: 13px; opacity: 0; transition: opacity .25s; pointer-events: none; }
+  .toast.show { opacity: 1; }
   canvas { display: block; width: 100%; aspect-ratio: 1; border-radius: 18px; box-shadow: 0 0 0 1px rgba(255,255,255,.1), 0 24px 70px -12px rgba(255,94,156,.45); cursor: pointer; touch-action: manipulation; }
   button, .btn {
     font: inherit; font-size: 14px; font-weight: 600; color: var(--ink); text-decoration: none; cursor: pointer;
@@ -44,15 +72,95 @@
   .primary { border-color: transparent; background: linear-gradient(90deg, #ff4f8b, #ff9a3c); box-shadow: 0 6px 20px rgba(255,79,139,.4); }
   .corner { position: absolute; top: 10px; right: 10px; padding: 4px 10px; font-size: 12px; background: rgba(0,0,0,.45); }
 
-  /* the voucher's code, on the pop-up's ticket: tap it (or Copy under it) to copy */
-  .vhit { position: absolute; display: none; left: 44%; width: 28%; top: 83.2%; height: 4.6%; border: 0; padding: 0; border-radius: 999px;
-    background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; cursor: copy; }
-  .vbar { position: absolute; left: 0; right: 0; top: 90.6%; display: none; justify-content: center; gap: 6px; animation: rise .5s cubic-bezier(.2,1.4,.4,1) both; }
-  .vhit.show { display: block; }
-  .vbar.show { display: flex; }
-  .vbar button, .vbar .btn { font-size: 12px; padding: 6px 12px; background: rgba(20,8,30,.72); }
-  .vbar .primary { background: linear-gradient(90deg, #ff4f8b, #ff9a3c); }
-  @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.94); } to { opacity: 1; transform: none; } }
+  /* 🎬 the film over the card: letterbox bars, titles, subtitles, credits */
+  .film { position: absolute; inset: 0; pointer-events: none; border-radius: 18px; overflow: hidden; z-index: 4; } /* over the scratch card too: its bars and credits */
+  .film::before, .film::after { content: ""; position: absolute; left: 0; right: 0; height: 0; background: #000; transition: height 1.2s cubic-bezier(.6,0,.2,1); }
+  .film::before { top: 0; }
+  .film::after { bottom: 0; }
+  .film.on::before, .film.on::after { height: 8.5%; }
+  /* the 3D film: a cinema's wide frame */
+  .film.on.wide::before, .film.on.wide::after { height: 12%; }
+  .film.wide .caption { bottom: 14%; }
+  /* fading in from black, and down again at the end (under the gift card) */
+  .fade { position: absolute; inset: 0; z-index: 2; border-radius: 18px; background: #000; opacity: 0; pointer-events: none; transition: opacity 2.6s ease-in-out; }
+  .fade.black { opacity: 1; transition: none; }
+  .fade.dim { opacity: .72; transition: opacity 2.2s ease-in-out; }
+  .ftitle { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 0 8%; opacity: 0; transition: opacity .9s, letter-spacing 3.2s ease-out, transform 3.2s ease-out;
+    font-family: "Cinzel", "Playfair Display", Georgia, serif; text-transform: uppercase; color: #fff4d6; letter-spacing: .05em; transform: scale(1.06);
+    text-shadow: 0 0 18px rgba(255,180,90,.65), 0 2px 6px #000; background: radial-gradient(ellipse at center, rgba(0,0,0,.55), transparent 70%); }
+  .ftitle.show { opacity: 1; letter-spacing: .22em; transform: scale(1); }
+  .ftitle small { display: block; font-size: clamp(11px, 2.4vw, 14px); letter-spacing: .4em; color: #d9c7e6; margin-bottom: 8px; }
+  .ftitle b { display: block; font-size: clamp(22px, 6vw, 40px); font-weight: 700; line-height: 1.15; }
+  .caption { position: absolute; left: 6%; right: 6%; bottom: 10.5%; text-align: center; font-size: clamp(12px, 2.8vw, 15px); color: #fff;
+    text-shadow: 0 1px 3px #000, 0 0 12px rgba(0,0,0,.8); opacity: 0; transform: translateY(6px); transition: opacity .5s, transform .5s; }
+  .caption.show { opacity: 1; transform: none; }
+  .credits { position: absolute; left: 0; right: 0; bottom: 1.8%; text-align: center; font-family: "Cinzel", Georgia, serif; font-size: clamp(10px, 2.2vw, 13px);
+    letter-spacing: .3em; color: #e8c766; opacity: 0; transition: opacity 1.4s; }
+  .credits.show { opacity: 1; }
+  .fbar { position: absolute; left: 0; bottom: 0; height: 2px; width: 0; background: linear-gradient(90deg, #ff4f8b, #ff9a3c); opacity: .8; }
+
+  /* 🎁 the gift voucher as a scratch card, at the film's end: a real-looking gift card under a holographic foil */
+  .scratch { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; align-content: center; gap: 14px; padding: 11% 7%;
+    background: radial-gradient(ellipse at 50% 42%, color-mix(in srgb, var(--gc, #ff5e9c) 28%, transparent), transparent 55%),
+      radial-gradient(ellipse at 50% 50%, rgba(30,10,48,.7), rgba(6,2,14,.94) 78%);
+    border-radius: 18px; animation: fadein .8s both; perspective: 900px; overflow: hidden; }
+  /* a few stars twinkling behind the card */
+  .scratch::before, .scratch::after { content: ""; position: absolute; inset: -10%; pointer-events: none; opacity: .55;
+    background-image: radial-gradient(2px 2px at 12% 18%, #fff, transparent), radial-gradient(1.5px 1.5px at 82% 14%, #ffe8a8, transparent),
+      radial-gradient(2px 2px at 70% 82%, #fff, transparent), radial-gradient(1.5px 1.5px at 22% 76%, #ffd1ec, transparent),
+      radial-gradient(1.5px 1.5px at 50% 8%, #fff, transparent), radial-gradient(2px 2px at 92% 56%, #c8f4ff, transparent), radial-gradient(1.5px 1.5px at 6% 48%, #fff, transparent);
+    animation: twinkle 3.2s ease-in-out infinite alternate; }
+  .scratch::after { transform: rotate(180deg) scale(.9); animation-delay: -1.6s; }
+  @keyframes twinkle { from { opacity: .2; } to { opacity: .75; } }
+  .scratch[hidden] { display: none; }
+  .scratch h2 { margin: 0; font-size: clamp(15px, 3.6vw, 21px); text-align: center; letter-spacing: .02em; text-shadow: 0 2px 10px #000; }
+  .scratch .fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+  .ticket { position: relative; width: min(100%, 400px); aspect-ratio: 1.586; border-radius: 18px; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none;
+    box-shadow: 0 22px 60px -12px rgba(0,0,0,.8), 0 0 40px -6px var(--gc, #ff5e9c), 0 0 0 1.5px rgba(255,226,150,.75);
+    animation: deal 1s cubic-bezier(.2,1.3,.35,1) .15s both; transform-style: preserve-3d; transition: transform .25s ease-out; }
+  @keyframes deal { from { opacity: 0; transform: translateY(40px) rotateX(55deg) scale(.75); } to { opacity: 1; transform: none; } }
+  /* the card itself */
+  .gc { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto 1fr auto auto; padding: 6.5% 7%; color: #fff7e6;
+    background:
+      radial-gradient(circle at 85% 10%, rgba(255,255,255,.22), transparent 38%),
+      radial-gradient(circle at 10% 110%, color-mix(in srgb, var(--gc, #ff5e9c) 55%, transparent), transparent 60%),
+      repeating-linear-gradient(120deg, rgba(255,255,255,.035) 0 2px, transparent 2px 10px),
+      linear-gradient(135deg, #1a0b33 0%, #3b0f4f 45%, #0c3550 100%); }
+  .gc::before { content: ""; position: absolute; inset: 7px; border-radius: 13px; border: 1px solid rgba(255,220,140,.45); pointer-events: none; }
+  .gc-brand { font: 700 clamp(19px, 5.4vw, 30px)/1 "Cinzel", Georgia, serif; letter-spacing: .06em;
+    background: linear-gradient(180deg, #fff6cf, #f6c445 55%, #c38a1e); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .gc-label { justify-self: end; align-self: start; font-size: clamp(9px, 2.2vw, 11px); letter-spacing: .32em; color: #f6d27a; opacity: .9; padding-top: 4px; }
+  .gc-chip { grid-column: 1; align-self: center; width: 15%; aspect-ratio: 1.3; border-radius: 6px; background: linear-gradient(135deg, #f8e3a1, #c9962e 60%, #f3d684);
+    box-shadow: inset 0 0 0 1px rgba(90,60,10,.4); position: relative; }
+  .gc-chip::after { content: ""; position: absolute; inset: 28% 12%; border-top: 1px solid rgba(90,60,10,.45); border-bottom: 1px solid rgba(90,60,10,.45); }
+  .gc-amount { grid-column: 2; grid-row: 2; align-self: center; font: 800 clamp(22px, 6.4vw, 36px)/1 "Poppins", system-ui, sans-serif; text-shadow: 0 2px 12px rgba(0,0,0,.5); }
+  /* the scratch panel: the code, under a strip of silver foil (like a real scratch card) */
+  .gc-panel { grid-column: 1 / -1; position: relative; margin: 2% 0 4%; height: clamp(40px, 11vw, 58px); border-radius: 12px; overflow: hidden;
+    display: grid; place-items: center; background: rgba(0,0,0,.4); box-shadow: inset 0 0 0 1.5px rgba(246,196,69,.75), inset 0 2px 10px rgba(0,0,0,.5); }
+  .gc-code { font: 700 clamp(15px, 4.4vw, 23px)/1 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; letter-spacing: .16em; color: #fff;
+    text-shadow: 0 0 12px rgba(246,196,69,.55); }
+  .gc-note { text-align: center; font-size: clamp(11px, 2.8vw, 13px); color: #f3e6ff; padding: 0 10px; }
+  .foil { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; transition: opacity .6s, transform .6s; }
+  .foil:active { cursor: grabbing; }
+  .foil.gone { opacity: 0; transform: scale(1.08); pointer-events: none; }
+  /* the hand showing where to scratch, till they start */
+  .swipe { position: absolute; top: 50%; left: 18%; font-size: clamp(20px, 5vw, 28px); pointer-events: none; filter: drop-shadow(0 2px 4px rgba(0,0,0,.6));
+    animation: swipe 1.6s ease-in-out infinite; }
+  .swipe[hidden] { display: none; }
+  @keyframes swipe { 0% { transform: translate(0, -30%) rotate(-12deg); } 50% { transform: translate(260%, -10%) rotate(8deg); } 100% { transform: translate(0, -30%) rotate(-12deg); } }
+  .gc-from { grid-column: 1 / -1; display: flex; justify-content: space-between; font-size: clamp(9px, 2.3vw, 11px); letter-spacing: .16em; text-transform: uppercase; color: #d9c7e6; }
+  .gc-shine { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,.45) 48%, transparent 60%);
+    transform: translateX(-120%); }
+  .ticket.open .gc-shine { animation: shine 1.4s ease-in-out .2s, shine 1.4s ease-in-out 3.5s; }
+  @keyframes shine { to { transform: translateX(120%); } }
+  .scratch .hint { font-size: 13px; color: var(--muted); animation: float 1.8s ease-in-out infinite; }
+  @keyframes float { 50% { transform: translateY(-4px); } }
+  .scratch .acts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; animation: fadein .5s both; }
+  .scratch .acts[hidden] { display: none; }
+  .scratch .acts button, .scratch .acts .btn { font-size: 13px; padding: 8px 16px; background: rgba(20,8,30,.78); }
+  .scratch .acts .primary { background: linear-gradient(90deg, #ff4f8b, #ff9a3c); }
+  .scratch .close { position: absolute; top: 11%; right: 6%; z-index: 3; font-size: 12px; padding: 4px 10px; background: rgba(0,0,0,.5); }
+  @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
 
   /* the cover: a gift to tap open (the tap also lets the sound play) */
   .cover { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; text-align: center; padding: 24px;
@@ -64,14 +172,14 @@
   .cover button { font-size: 17px; padding: 13px 30px; }
   @keyframes bob { 50% { transform: translateY(-12px) rotate(-4deg); } }
   .bad { margin-top: 30vh; text-align: center; color: var(--muted); max-width: 420px; }
-  @media (prefers-reduced-motion: reduce) { .cover .gift, .vbar { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .cover .gift, .ticket, .scratch, .scratch .hint, .swipe, .scratch::before, .scratch::after { animation: none; } .ftitle { transition: opacity .9s; } }
 </style>
 </head>
 <body>
 <div class="cover" id="cover">
   <div>
     <div class="gift" id="coverMark">🎁</div>
-    <h1 id="coverTitle">Aapke liye ek card aaya hai 💌</h1>
+    <h1 id="coverTitle">A card for you 💌</h1>
     <p id="coverFrom"></p>
     <button class="primary" id="open" type="button">🎁 Open your surprise</button>
   </div>
@@ -79,17 +187,47 @@
 
 <div class="stage" id="stage" hidden>
   <canvas id="card" width="1080" height="1080" aria-label="Your card"></canvas>
+  <div class="stage3d" id="stage3d" hidden aria-label="Your card in 3D: drag to turn it, tap the lights"></div>
   <button class="corner" id="sound" type="button" aria-label="Sound on / off">🔊</button>
-  <button class="vhit" id="vHit" type="button" aria-label="Copy the gift voucher code" title="Tap to copy"></button>
-  <div class="vbar" id="vBar">
-    <button class="primary" id="vCopy" type="button">📋 Copy code</button>
+  <div class="fade" id="fade" aria-hidden="true"></div>
+  <div class="film" id="film" aria-hidden="true">
+    <div class="ftitle" id="ftitle"></div>
+    <div class="caption" id="caption"></div>
+    <div class="credits" id="credits"></div>
+    <div class="fbar" id="fbar"></div>
+  </div>
+  <div class="scratch" id="scratch" hidden>
+    <canvas class="fx" id="fx" width="800" height="800"></canvas>
+    <button class="close" id="scratchClose" type="button" aria-label="Close">✕</button>
+    <h2 id="scratchTitle">🎁 A gift card, just for you!</h2>
+    <div class="ticket" id="ticket">
+      <div class="gc">
+        <div class="gc-brand" id="tkBrand"></div>
+        <div class="gc-label">GIFT CARD</div>
+        <div class="gc-chip"></div>
+        <div class="gc-amount" id="tkAmount"></div>
+        <div class="gc-panel">
+          <div class="gc-code" id="tkCode" hidden></div>
+          <div class="gc-note" id="tkNote" hidden></div>
+          <canvas class="foil" id="foil" width="720" height="140" aria-label="Scratch here to reveal your gift card code"></canvas>
+          <div class="swipe" id="swipe" aria-hidden="true">👆</div>
+        </div>
+        <div class="gc-from"><span id="tkFor"></span><span id="tkFrom"></span></div>
+        <div class="gc-shine"></div>
+      </div>
+    </div>
+    <div class="hint" id="scratchHint">✨ Scratch the silver strip to reveal your code</div>
+    <div class="acts" id="scratchActs" hidden>
+      <button class="primary" id="tkCopy" type="button">📋 Copy code</button>
+    </div>
   </div>
 </div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 
-<div class="bad" id="bad" hidden>Yeh card ka link poora nahi lag raha. Bhejne wale se dobara bhejne ko kaho 🙏</div>
+<div class="bad" id="bad" hidden>This card's link looks incomplete. Please ask the sender to send it again 🙏</div>
 
-<script src="poster.js"></script>
+<script src="poster.js?v=959b91e6a4"></script>
 <script>
 (function () {
   var P = window.Poster;
@@ -110,18 +248,18 @@
   var pic = function (v) { v = str(v, 400000); return /^https:\/\/[^\s"'<>]+$/.test(v) || /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v) ? v : ""; };
   var v = data.v && typeof data.v === "object" ? data.v : null;
   var opts = {
-    kind: data.k, theme: ["classic", "royal", "floral", "neon"].indexOf(data.th) >= 0 ? data.th : "classic", frame: data.fr === "circle" ? "circle" : "side",
+    kind: data.k, theme: ["classic", "royal", "floral", "neon"].indexOf(data.th) >= 0 ? data.th : "classic", frame: data.fr === "circle" ? "circle" : "side", effect: data.fx === "movie" ? (data.k === "christmas" ? "movie" : "3d") : ["cinematic", "3d"].indexOf(data.fx) >= 0 ? data.fx : "none",
     name: str(data.n, 60), age: str(data.a, 4).replace(/\D/g, ""), from: str(data.f, 60), wish: str(data.w, 300), closing: str(data.c, 80),
     zoom: Math.min(2.5, Math.max(1, Number(data.z) || 1)), posY: Math.min(1, Math.max(0, data.y == null ? 0.3 : Number(data.y))),
     photo: null, background: null,
-    voucher: v ? { on: true, brand: str(v.b, 24), amount: Number(v.a) || 0, showAmount: Number(v.a) > 0, code: str(v.c, 24).replace(/[^A-Za-z0-9-]/g, "").toUpperCase(), showCode: true } : null
+    voucher: v ? { on: true, brand: str(v.b, 24), amount: Number(v.a) || 0, showAmount: Number(v.a) > 0, code: str(v.c, 24).replace(/[^A-Za-z0-9-]/g, "").toUpperCase(), showCode: false } : null // the code's only under the scratch card's foil
   };
   var K = P.kindOf(opts.kind);
   var lights = P.lightsOf(opts);
   var n = lights.length;
   document.title = K.emoji + " " + K.top + " " + K.title + "!";
   $("coverMark").textContent = K.emoji;
-  $("coverTitle").textContent = (opts.name ? opts.name + ", " : "") + "aapke liye ek card aaya hai 💌";
+  $("coverTitle").textContent = (opts.name ? opts.name + ", a" : "A") + " card for you 💌";
   $("coverFrom").textContent = opts.from ? "— " + opts.from : "";
   // the opening button: the sender's own words, if they gave some
   var openLabel = str(data.ob, 40).trim();
@@ -146,7 +284,7 @@
   var canvas = $("card"), g = canvas.getContext("2d");
   var still = null, sound = true, t0 = performance.now();
   var clock = { lit: lights.map(function () { return null; }), blowAt: null, popAt: null };
-  var timers = [], micStop = null, done = false, voucherShown = false;
+  var timers = [], micStop = null, done = false;
   var now = function () { return (performance.now() - t0) / 1000; };
   var later = function (fn, ms) { timers.push(setTimeout(fn, ms)); };
   var play = function (fn) { if (sound) { try { fn(); } catch (e) { /* no sound here */ } } };
@@ -163,87 +301,489 @@
     return a;
   };
 
+  // 🎬 the film: what's on screen when (seconds from the start); the finale and after go from the finale itself
+  // (in 3D the finale's earlier: the last act after it, Santa and the present, takes its time)
+  var FILM = { lightsFrom: 3.6, lightsTill: 9.6, finale: 12, scratch: 4.4, credits: 8 };
+  // the 3D film runs slower (PACE: the stage's own clock, Poster3DStage's storyOf), ~35 s in all, like a film's
+  // sweeping shots; its last act's moments (PosterFilm.jsx's FILM, in the stage's time) are / PACE here
+  var PACE = 0.6;
+  var FILM3D = { lightsFrom: 6.4, lightsTill: 13.4, finale: 16, scratch: 10.3 / PACE, credits: 11.8 / PACE };
+  var filmTimers = [];
+  var cue = function (at, fn) { filmTimers.push(setTimeout(fn, Math.max(0, at * 1000 - now() * 1000))); };
+  var title = function (small, big, from, till) {
+    cue(from, function () {
+      var el = $("ftitle");
+      el.innerHTML = "";
+      if (small) { var a = document.createElement("small"); a.textContent = small; el.appendChild(a); }
+      var b = document.createElement("b"); b.textContent = big; el.appendChild(b);
+      el.classList.add("show");
+    });
+    cue(till, function () { $("ftitle").classList.remove("show"); });
+  };
+  var say = function (text, from, till) {
+    cue(from, function () { $("caption").textContent = text; $("caption").classList.add("show"); });
+    if (till != null) cue(till, function () { if ($("caption").textContent === text) $("caption").classList.remove("show"); });
+  };
+  var gift = P.voucherOf(opts);
+  // the subtitle while the lights catch, by what lights up
+  var LIGHTS_EN = { cake: "🕯️ The candles are lighting up…", tree: "🎄 The tree lights are coming on…", diyas: "🪔 The diyas are being lit…",
+    digits: "🎆 The new year is lighting up…", pots: "🎨 The colours are coming alive…", lanterns: "🏮 The lanterns are glowing…", rakhi: "✨ The rakhi is sparkling…" };
+  var finaleAt = null;
+
   var blowOut = function () {
     if (done || !clock.lit.some(function (x) { return x != null; })) return;
     timers.forEach(clearTimeout); timers = [];
     if (micStop) micStop();
     done = true;
-    if (K.blow) clock.blowAt = now(); else clock.popAt = now();
+    var t = now();
+    finaleAt = t;
+    if (K.blow) clock.blowAt = t; else clock.popAt = t;
     if (navigator.vibrate) try { navigator.vibrate(150); } catch (e) { /* not here */ }
     if (K.blow) play(P.blowWhoosh);
     later(function () { play(P.tada); }, 600);
     later(function () { play(function () { var s = P.songFor(opts.kind); P.playSong(s.notes, { bpm: s.bpm }); }); }, 1500);
-    if (P.voucherOf(opts)) later(showVoucher, 2900); // once the ticket has landed
+    var hurray = K.blow ? (opts.kind === "anniversary" ? "💞 Together, always" : "🎉 May all your wishes come true!") : K.emoji + " " + K.top + " " + K.title + (opts.name ? ", " + opts.name : "") + "!";
+    if (on3d) {
+      // 🎅 the last act on the stage (PosterFilm.jsx): Santa flies in, waves, leaves the present; it opens; he's off
+      var santa = opts.kind === "christmas";
+      var at = function (story) { return story / PACE; }; // a moment of the last act, in real seconds
+      if (santa) {
+        say(hurray, t + 0.5, t + at(1.0));
+        say("🎅 Ho ho ho! Here comes Santa…", t + at(1.1), t + at(3.4));
+        later(function () { play(function () { sleighBells(at(2.6)); }); }, at(0.6) * 1000);
+        later(function () { play(function () { hoHoHo("Ho ho ho! Merry Christmas!"); }); }, at(3.3) * 1000);
+        say("🎁 Santa brought a gift for you!", t + at(3.6), t + at(5.1));
+        later(function () { play(function () { sleighBells(at(2.4)); }); }, at(7.2) * 1000);
+        say("🎅 Bye bye! See you next Christmas…", t + at(7.5), t + at(10.0));
+      } else {
+        say(hurray, t + 0.6, t + at(3.2));
+        say("🎁 A gift is on its way to you…", t + at(3.3), t + at(5.1));
+      }
+      if (gift) {
+        say("✨ Let's see what's inside…", t + at(5.2), t + at(7.3));
+        later(showScratch, (santa ? FILM3D.scratch : at(7.0)) * 1000); // (with Santa: once he's flown off)
+      } else say("💌 With lots of love, for you!", t + at(5.3), t + at(8.4));
+      later(showCredits, (santa ? FILM3D.credits : at(9.0)) * 1000);
+      return;
+    }
+    say(hurray, t + 0.4, t + (gift ? 4.2 : 6.5));
+    if (gift) {
+      say("🎁 There's one more surprise…", t + 4.4 - 1.6, t + 4.4);
+      later(showScratch, FILM.scratch * 1000);
+    }
+    later(showCredits, FILM.credits * 1000);
   };
-  var wishThenBlow = function () {
-    var left = 3;
-    var step = function () {
-      if (done) return;
-      if (left <= 0) return blowOut();
-      left -= 1;
-      later(step, 1000);
-    };
-    step();
+  // once they're all alight: the wish (a cake's), then the finale, at the film's own moment
+  var film = function () { return on3d ? FILM3D : FILM; };
+  var finaleSoon = function () {
+    var wait = Math.max(K.blow ? 3 : 1.3, film().finale - now());
+    if (K.blow) say("🙏 Close your eyes… and make a wish…", now() + 0.3, now() + wait);
+    later(blowOut, wait * 1000);
   };
   var lightOne = function (k) {
     if (done || clock.lit[k] != null) return;
     clock.lit[k] = now();
     play(function () { P.lightChime(k); });
-    if (litCount() === n) { if (K.blow) wishThenBlow(); else later(blowOut, 1300); }
+    if (litCount() === n) finaleSoon();
   };
+  // the lights one by one, across the film's middle (or quicker, if some are lit already by a tap)
   var lightAll = function () {
-    clock.lit.forEach(function (x, k) { if (x == null) later(function () { lightOne(k); }, 250 + k * 600); });
+    var left = [];
+    clock.lit.forEach(function (x, k) { if (x == null) left.push(k); });
+    var F = film();
+    var span = Math.max(0, F.lightsTill - Math.max(now(), F.lightsFrom));
+    var gap = left.length > 1 ? Math.min(1.2, Math.max(0.35, span / (left.length - 1))) : 0;
+    var from = Math.max(0.25, F.lightsFrom - now());
+    left.forEach(function (k, i) { later(function () { lightOne(k); }, (from + i * gap) * 1000); });
   };
-  // the voucher's code, on its ticket in the pop-up: Copy under it, a tap on the code, and where it's redeemed
-  var REDEEM = { amazon: "https://www.amazon.in/gc/redeem", flipkart: "https://www.flipkart.com/account/giftcard", myntra: "https://www.myntra.com/giftcard",
-    nykaa: "https://www.nykaa.com/gift-card", bookmyshow: "https://in.bookmyshow.com/giftcards", tanishq: "https://www.tanishq.co.in/gift-card" };
-  var showVoucher = function () {
-    var gv = opts.voucher;
-    voucherShown = true;
-    if (gv.code) {
-      var bar = $("vBar");
-      Array.prototype.slice.call(bar.querySelectorAll("a")).forEach(function (a) { a.remove(); });
-      var url = REDEEM[gv.brand.toLowerCase().replace(/[^a-z]/g, "")];
-      if (url) bar.appendChild(link("🛍 Redeem", url));
-      bar.classList.add("show");
-      $("vHit").classList.add("show");
+
+  // the film from the start: bars, titles, subtitles; the lights; the finale at ~12 s
+  var startFilm = function () {
+    filmTimers.forEach(clearTimeout); filmTimers = [];
+    $("film").classList.add("on");
+    $("credits").classList.remove("show");
+    $("caption").classList.remove("show");
+    $("ftitle").classList.remove("show");
+    var who = opts.from ? opts.from + " presents" : "A little film for you";
+    $("film").classList.toggle("wide", on3d && !movie);
+    // from black: the picture fading up as the film begins
+    var fade = $("fade");
+    fade.className = "fade black";
+    void fade.offsetWidth;
+    fade.className = "fade";
+    if (movie) return movieFilm(who);
+    if (on3d) {
+      // slow, like a film's opening: the names over the camera's long glide in
+      title("", who, 1.0, 4.4);
+      title(opts.name ? "for " + opts.name : "", K.top + " " + K.title, 5.0, 9.4);
+      say(LIGHTS_EN[K.center] || "✨ The lights are coming on…", 9.8, film().lightsTill + 1.0);
+    } else {
+      title("", who, 0.4, 2.6);
+      title(opts.name ? "for " + opts.name : "", K.top + " " + K.title, 3.0, 5.8);
+      say(LIGHTS_EN[K.center] || "✨ The lights are coming on…", 6.0, film().lightsTill + 0.6);
+    }
+    lightAll();
+  };
+  // 🎥 the movie (tools/movie/christmas_magic.py, 30 s): the names, a line for each shot, its music and its
+  // sounds in step with it (the village, the tree lit, the present wrapped, the doorbell and Santa, the teddy,
+  // the wave and its own MERRY CHRISTMAS!); then the gift card (scratch it) and the credits
+  var movieFilm = function (who) {
+    done = true; // (no lights to catch, no cake to blow: the movie's the story)
+    P.stopAll(); // (the movie has its own sound: voices, music, its sounds)
+    var wish = String(opts.wish || "").trim();
+    if (wish.length > 140) wish = wish.slice(0, 137).replace(/\s+\S*$/, "") + "…";
+    title("", who, 0.8, 4.4);
+    title(opts.name ? "for " + opts.name : "", "Christmas Magic", 5.0, 8.6);
+    // its lines as subtitles (tools/movie/christmas_sound.py: what's said, and when)
+    [[0.6, 4.3, "On a snowy Christmas Eve, something magical is on its way…"],
+     [5.4, 8.8, "Twinkling lights, a shining star… the tree is ready!"],
+     [10.6, 13.7, "Gifts, wrapped with love, for the ones we love."],
+     [15.9, 18.7, "🧒 Wow! Santa Claus is here!"],
+     [18.8, 22.8, "🎅 Ho ho ho! Merry Christmas, little one!"],
+     [23.3, 26.3, "🧒 A teddy! Thank you, Santa!"],
+     [26.4, 29.9, "May every heart be full of love. Merry Christmas!"]].forEach(function (l) { say(l[2], l[0], l[1]); });
+    // after it: their own wish, then the gift card and the credits
+    var after = 30.2;
+    if (wish) {
+      say("💝 " + wish + (opts.from ? "  — " + opts.from : ""), after, after + 3.8);
+      after += 4.0;
+    }
+    if (gift) cue(after, showScratch);
+    cue(gift ? after + 1.2 : after, showCredits);
+  };
+  var showCredits = function () {
+    $("credits").textContent = "— with love" + (opts.from ? ", " + opts.from : "") + " —";
+    $("credits").classList.add("show");
+    $("caption").classList.remove("show");
+    if (on3d) $("fade").className = "fade dim"; // (under the gift card, if it's open)
+  };
+
+  // 🔔 sleigh bells: little bright chimes, shaken, for `secs`
+  var bellCtx = null;
+  var sleighBells = function (secs) {
+    var C = window.AudioContext || window.webkitAudioContext;
+    if (!C) return;
+    bellCtx = bellCtx || new C();
+    var c = bellCtx, t0b = c.currentTime + 0.02;
+    for (var at = 0; at < secs; at += 0.11 + Math.random() * 0.05) {
+      var loud = 0.5 + 0.5 * Math.sin(Math.PI * at / secs); // in, then away
+      for (var k = 0; k < 2; k++) {
+        var o = c.createOscillator(), g2 = c.createGain();
+        o.type = "triangle";
+        o.frequency.value = 2400 + Math.random() * 2200;
+        var st = t0b + at + k * 0.018;
+        g2.gain.setValueAtTime(0.0001, st);
+        g2.gain.exponentialRampToValueAtTime(0.05 * loud, st + 0.005);
+        g2.gain.exponentialRampToValueAtTime(0.0001, st + 0.16);
+        o.connect(g2).connect(c.destination);
+        o.start(st);
+        o.stop(st + 0.18);
+      }
     }
   };
-  var copyCode = function () {
-    var code = opts.voucher.code, b = $("vCopy");
-    var ok = function () {
-      b.textContent = "✓ Copied: " + code;
-      setTimeout(function () { b.textContent = "📋 Copy code"; }, 2200);
-    };
+  // 🎅 his voice: the browser's own, as deep and slow as it goes
+  var hoHoHo = function (text) {
+    if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+    var u = new SpeechSynthesisUtterance(text);
+    var en = window.speechSynthesis.getVoices().filter(function (v) { return /^en/i.test(v.lang); });
+    var deep = en.filter(function (v) { return /male|david|daniel|alex|fred|uk english male/i.test(v.name); })[0] || en[0];
+    if (deep) u.voice = deep;
+    u.pitch = 0.4;
+    u.rate = 0.82;
+    window.speechSynthesis.speak(u);
+  };
+
+  // text to the clipboard (an old browser: through a hidden box)
+  var copyText = function (text, ok, fail) {
     var fallback = function () {
       var t = document.createElement("textarea");
-      t.value = code;
+      t.value = text;
       t.setAttribute("readonly", "");
       t.style.position = "fixed"; t.style.opacity = "0";
       document.body.appendChild(t);
       t.select();
-      try { document.execCommand("copy"); ok(); } catch (e) { b.textContent = code; }
+      var copied = false;
+      try { copied = document.execCommand("copy"); } catch (e) { copied = false; }
       t.remove();
+      if (copied) ok(); else fail();
     };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(ok, fallback);
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, fallback);
     else fallback();
   };
-  $("vCopy").onclick = copyCode;
-  $("vHit").onclick = copyCode;
+
+  // 🎁 the gift voucher as a scratch card: its code under a silver foil, scratched off with a finger
+  var REDEEM = { amazon: "https://www.amazon.in/gc/redeem", flipkart: "https://www.flipkart.com/account/giftcard", myntra: "https://www.myntra.com/giftcard",
+    nykaa: "https://www.nykaa.com/gift-card", bookmyshow: "https://in.bookmyshow.com/giftcards", tanishq: "https://www.tanishq.co.in/gift-card" };
+  var scratched = false;
+  var foil = $("foil"), fg = foil.getContext("2d");
+  var fxc = $("fx"), fxg = fxc.getContext("2d"), bits = [], fxOn = false;
+  // the foil: holographic silver, glitter, little stars, and what it hides
+  var paintFoil = function () {
+    var W = foil.width, H = foil.height;
+    fg.globalCompositeOperation = "source-over";
+    // brushed silver
+    var gr = fg.createLinearGradient(0, 0, W, H);
+    gr.addColorStop(0, "#9aa4b0"); gr.addColorStop(0.25, "#eef2f6"); gr.addColorStop(0.5, "#b4bdc7"); gr.addColorStop(0.75, "#f7f9fb"); gr.addColorStop(1, "#97a1ac");
+    fg.fillStyle = gr;
+    fg.fillRect(0, 0, W, H);
+    for (var y = 0; y < H; y += 2) {
+      fg.fillStyle = "rgba(255,255,255," + (0.04 + Math.random() * 0.08).toFixed(3) + ")";
+      fg.fillRect(0, y, W, 1);
+    }
+    // a hologram's rainbow, sweeping across
+    var holo = fg.createLinearGradient(0, H, W, 0);
+    ["rgba(255,120,200,.35)", "rgba(120,200,255,.35)", "rgba(160,255,170,.3)", "rgba(255,230,120,.35)", "rgba(200,140,255,.35)", "rgba(255,120,200,.35)"].forEach(function (c, i, all) { holo.addColorStop(i / (all.length - 1), c); });
+    fg.globalCompositeOperation = "overlay";
+    fg.fillStyle = holo;
+    fg.fillRect(0, 0, W, H);
+    fg.globalCompositeOperation = "source-over";
+    // fine waves, like a security pattern
+    fg.strokeStyle = "rgba(80,90,105,.16)";
+    fg.lineWidth = 1.2;
+    for (var k = -2; k < 12; k++) {
+      fg.beginPath();
+      for (var x = 0; x <= W; x += 8) { var yy = k * 14 + Math.sin(x / 26 + k) * 6; if (x) fg.lineTo(x, yy); else fg.moveTo(x, yy); }
+      fg.stroke();
+    }
+    // glitter
+    for (var i = 0; i < 500; i++) {
+      fg.fillStyle = "rgba(255,255,255," + (Math.random() * 0.7).toFixed(2) + ")";
+      fg.fillRect(Math.random() * W, Math.random() * H, 1.5, 1.5);
+    }
+    // its words, embossed
+    fg.textAlign = "center"; fg.textBaseline = "middle";
+    fg.font = "800 40px Poppins, system-ui, sans-serif";
+    if ("letterSpacing" in fg) fg.letterSpacing = "6px";
+    fg.fillStyle = "rgba(255,255,255,.9)"; fg.fillText("✦ SCRATCH HERE ✦", W / 2 + 1.5, H / 2 + 3.5);
+    fg.fillStyle = "#4a5361"; fg.fillText("✦ SCRATCH HERE ✦", W / 2, H / 2 + 2);
+    if ("letterSpacing" in fg) fg.letterSpacing = "0px";
+  };
+  // the little bits that fly: foil flakes as it's scratched, confetti when it's open
+  var fxLoop = function () {
+    if (!fxOn) return;
+    fxg.clearRect(0, 0, fxc.width, fxc.height);
+    bits = bits.filter(function (b) { return b.life > 0; });
+    bits.forEach(function (b) {
+      b.x += b.vx; b.y += b.vy; b.vy += b.g; b.vx *= 0.99; b.a += b.va; b.life -= 1;
+      fxg.save();
+      fxg.globalAlpha = Math.min(1, b.life / 30);
+      fxg.translate(b.x, b.y); fxg.rotate(b.a);
+      fxg.fillStyle = b.c;
+      fxg.fillRect(-b.w / 2, -b.h / 2, b.w, b.h * Math.abs(Math.cos(b.a * 1.7)) + 0.5);
+      fxg.restore();
+    });
+    if (bits.length) requestAnimationFrame(fxLoop); else { fxOn = false; fxg.clearRect(0, 0, fxc.width, fxc.height); }
+  };
+  var spawn = function (list) {
+    bits = bits.concat(list);
+    if (!fxOn) { fxOn = true; requestAnimationFrame(fxLoop); }
+  };
+  var toFx = function (cx, cy) { var r = fxc.getBoundingClientRect(); return [(cx - r.left) / r.width * fxc.width, (cy - r.top) / r.height * fxc.height]; };
+  var flakes = function (cx, cy) {
+    var p = toFx(cx, cy), out = [];
+    for (var i = 0; i < 3; i++) out.push({ x: p[0], y: p[1], vx: (Math.random() - 0.5) * 3, vy: -Math.random() * 2, g: 0.25, a: Math.random() * 6, va: (Math.random() - 0.5) * 0.4,
+      w: 3 + Math.random() * 4, h: 2 + Math.random() * 3, life: 40 + Math.random() * 20, c: ["#d9dee4", "#aab3bc", "#f4f7fa"][i % 3] });
+    spawn(out);
+  };
+  var confetti = function () {
+    var r = $("ticket").getBoundingClientRect(), p = toFx(r.left + r.width / 2, r.top + r.height / 2), out = [];
+    var cols = ["#ff4f8b", "#ffd166", "#5ee7ff", "#b388ff", "#7cff9a", "#ffffff", "#f6c445"];
+    for (var i = 0; i < 170; i++) {
+      var a = Math.random() * Math.PI * 2, sp = 4 + Math.random() * 9;
+      out.push({ x: p[0], y: p[1], vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 5, g: 0.22, a: Math.random() * 6, va: (Math.random() - 0.5) * 0.5,
+        w: 6 + Math.random() * 6, h: 4 + Math.random() * 5, life: 80 + Math.random() * 50, c: cols[i % cols.length] });
+    }
+    spawn(out);
+  };
+  // the scratch's sound: a soft rasp of noise
+  var rasp = 0;
+  var scratchSound = function () {
+    var C = window.AudioContext || window.webkitAudioContext;
+    if (!C || performance.now() - rasp < 70) return;
+    rasp = performance.now();
+    bellCtx = bellCtx || new C();
+    var c = bellCtx, len = Math.floor(c.sampleRate * 0.07), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    var src = c.createBufferSource(), f = c.createBiquadFilter(), g2 = c.createGain();
+    src.buffer = buf; f.type = "bandpass"; f.frequency.value = 2600 + Math.random() * 1200; f.Q.value = 0.8; g2.gain.value = 0.06;
+    src.connect(f).connect(g2).connect(c.destination);
+    src.start();
+  };
+  var reveal = function () {
+    if (scratched) return;
+    scratched = true;
+    foil.classList.add("gone");
+    $("swipe").hidden = true;
+    $("ticket").classList.add("open");
+    $("scratchHint").hidden = true;
+    var code = opts.voucher && opts.voucher.code;
+    $("scratchActs").hidden = !code;
+    $("scratchTitle").textContent = code ? "🎉 Here's your gift card!" : "🎉 Your gift card!";
+    confetti();
+    play(P.tada);
+    if (navigator.vibrate) try { navigator.vibrate([60, 40, 120]); } catch (e) { /* not here */ }
+  };
+  var setupScratch = function () {
+    var gv = opts.voucher || {};
+    $("ticket").style.setProperty("--gc", P.posterAccent(opts));
+    $("tkBrand").textContent = gv.brand || "Gift card";
+    $("tkAmount").textContent = gift && gift.amount ? P.rupees(gift.amount) : "🎁";
+    $("scratch").style.setProperty("--gc", P.posterAccent(opts));
+    $("tkFor").textContent = opts.name ? "For " + opts.name : "Just for you";
+    $("tkFrom").textContent = opts.from ? "From " + opts.from : "";
+    if (gv.code) { $("tkCode").textContent = gv.code; $("tkCode").hidden = false; }
+    else { $("tkNote").textContent = "Your code will come from " + (opts.from || "the sender") + " separately 💌"; $("tkNote").hidden = false; }
+    var url = REDEEM[String(gv.brand || "").toLowerCase().replace(/[^a-z]/g, "")];
+    if (url && gv.code) $("scratchActs").appendChild(link("🛍 Redeem on " + gv.brand, url));
+    paintFoil();
+    // scratching: a soft brush rubs the foil away; once over half of it's gone, the rest falls off
+    var drawing = false, last = null, moves = 0;
+    var at = function (e) { var r = foil.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * foil.width, (e.clientY - r.top) / r.height * foil.height]; };
+    var cleared = function () {
+      var d = fg.getImageData(0, 0, foil.width, foil.height).data, gone = 0, all = 0;
+      for (var i = 3; i < d.length; i += 4 * 16) { all++; if (d[i] < 128) gone++; }
+      return gone / all;
+    };
+    var rub = function (p, e) {
+      fg.globalCompositeOperation = "destination-out";
+      fg.strokeStyle = "#000"; // (fully: paintFoil leaves its faint pattern colour set)
+      fg.lineCap = "round"; fg.lineJoin = "round"; fg.lineWidth = 76; // (half the strip's height: a few strokes clear it)
+      fg.shadowColor = "#000"; fg.shadowBlur = 6; // a slightly soft edge, like a real coin's
+      fg.beginPath();
+      fg.moveTo((last || p)[0], (last || p)[1]);
+      fg.lineTo(p[0] + 0.01, p[1]);
+      fg.stroke();
+      fg.shadowBlur = 0;
+      last = p;
+      flakes(e.clientX, e.clientY);
+      play(scratchSound);
+      if (++moves % 8 === 0 && cleared() > 0.45) reveal();
+    };
+    foil.addEventListener("pointerdown", function (e) { if (scratched) return; $("swipe").hidden = true; drawing = true; last = null; foil.setPointerCapture(e.pointerId); rub(at(e), e); });
+    foil.addEventListener("pointermove", function (e) { if (drawing && !scratched) rub(at(e), e); });
+    var stop = function () { drawing = false; last = null; if (!scratched && cleared() > 0.45) reveal(); };
+    foil.addEventListener("pointerup", stop);
+    foil.addEventListener("pointercancel", stop);
+    // once it's open: it tilts towards the finger / mouse, like a card held in the light
+    var tk = $("ticket");
+    tk.addEventListener("pointermove", function (e) {
+      if (!scratched) return;
+      var r = tk.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+      tk.style.transform = "rotateY(" + (x * 14).toFixed(1) + "deg) rotateX(" + (-y * 12).toFixed(1) + "deg)";
+    });
+    tk.addEventListener("pointerleave", function () { tk.style.transform = ""; });
+  };
+  var showScratch = function () {
+    $("scratch").hidden = false;
+    $("caption").classList.remove("show");
+  };
+  if (gift) setupScratch();
+  $("scratchClose").onclick = function () { $("scratch").hidden = true; };
+  $("tkCopy").onclick = function () {
+    var code = opts.voucher.code, b = $("tkCopy");
+    copyText(code, function () {
+      b.textContent = "✓ Copied: " + code;
+      toast("📋 Code copied: " + code);
+      setTimeout(function () { b.textContent = "📋 Copy code"; }, 2200);
+    }, function () { b.textContent = code; });
+  };
 
   $("sound").onclick = function () {
     sound = !sound;
     if (!sound) P.stopAll();
+    if (film$) film$.muted = !sound; // (the movie's own voices and music)
     $("sound").textContent = sound ? "🔊" : "🔇";
   };
   // a tap on the card: lights the one tapped (or the rest, one by one); once they're all alight, blows a cake's out
-  canvas.onclick = function (e) {
+  // (x, y: the point on the card; none: a tap off the card)
+  var tapAt = function (x, y) {
     if (done) return;
     if (litCount() === n) { if (K.blow) blowOut(); return; }
-    var r = canvas.getBoundingClientRect();
-    var k = P.lightAt(opts, (e.clientX - r.left) / r.width * P.POSTER_SIZE, (e.clientY - r.top) / r.height * P.POSTER_SIZE);
+    var k = x == null ? -1 : P.lightAt(opts, x, y);
     if (k >= 0) lightOne(k);
     else lightAll();
+  };
+  canvas.onclick = function (e) {
+    var r = canvas.getBoundingClientRect();
+    var at = P.effectPoint(opts, now(), (e.clientX - r.left) / r.width * P.POSTER_SIZE, (e.clientY - r.top) / r.height * P.POSTER_SIZE);
+    tapAt(at[0], at[1]);
+  };
+
+  // 🎬🧊 the 3D film: the app's Blender stage (stage3d.js), its card's face this page's card
+  var on3d = false, layers = { current: null }, glCanvas = { current: null };
+  var stageTime = { current: { t: 0, start: 0, lit: [], end: null } };
+  var webgl = function () {
+    try { var c = document.createElement("canvas"); return !!(window.WebGLRenderingContext && (c.getContext("webgl2") || c.getContext("webgl"))); } catch (e) { return false; }
+  };
+  var start3d = function () {
+    return new Promise(function (resolve) {
+      if (opts.effect === "movie") return resolve(!!document.createElement("video").canPlayType("video/mp4"));
+      if (opts.effect !== "3d" || !webgl()) return resolve(false);
+      var s = document.createElement("script");
+      s.src = "stage3d.js?v=e0a652c35d";
+      s.onload = function () { resolve(!!window.PosterStage3D); };
+      s.onerror = function () { resolve(false); };
+      document.head.appendChild(s);
+    });
+  };
+  // 🎥 the "Christmas Magic" film: a video (movie/christmas-magic.mp4), ready once it can play through
+  var movie = false, film$ = null;
+  var mountMovie = function () {
+    return new Promise(function (resolve) {
+      var box = $("stage3d");
+      film$ = document.createElement("video");
+      film$.src = "movie/christmas-magic.mp4?v=20ba9a7102";
+      film$.poster = "movie/christmas-magic.jpg";
+      film$.preload = "auto";
+      film$.muted = true; // (till it's opened: then its voices, music and sounds, as the 🔊 says)
+      film$.playsInline = true;
+      film$.setAttribute("playsinline", "");
+      film$.setAttribute("aria-label", "Christmas Magic: Santa's Special Gift");
+      box.appendChild(film$);
+      canvas.style.display = "none";
+      box.hidden = false;
+      $("stage").classList.add("movie");
+      on3d = true;
+      movie = true;
+      film$.addEventListener("canplaythrough", resolve, { once: true });
+      film$.addEventListener("error", resolve, { once: true });
+      setTimeout(resolve, 12000); // (never wait for ever: it plays as it comes)
+    });
+  };
+  var playMovie = function () {
+    film$.currentTime = 0;
+    film$.muted = !sound;
+    var go = film$.play();
+    return go && go.then ? go.catch(function () {}) : Promise.resolve();
+  };
+  var mount3d = function () {
+    var box = $("stage3d");
+    var tapped = false, down = null;
+    box.addEventListener("pointerdown", function (e) { down = [e.clientX, e.clientY]; tapped = false; });
+    // a tap on the card: the stage says where; a tap beside it (not a drag): as a tap off the card
+    box.addEventListener("click", function (e) {
+      var moved = down ? Math.hypot(e.clientX - down[0], e.clientY - down[1]) : 0;
+      setTimeout(function () { if (!tapped && moved < 8) tapAt(); }, 0);
+    });
+    layers.current = P.stageFrame(canvas, still, opts, 0, {});
+    window.PosterStage3D.mount(box, {
+      source: { current: canvas }, layers: layers, photo: opts.photo, accent: P.posterAccent(opts),
+      film: { kind: opts.kind, gift: !!gift, brand: opts.voucher ? opts.voucher.brand : "" },
+      onTap: function (x, y) { tapped = true; tapAt(x, y); }, canvasRef: glCanvas, timeRef: stageTime
+    });
+    canvas.style.display = "none"; // (its CSS shows it, hidden or not)
+    box.hidden = false;
+    on3d = true;
+  };
+
+  // a short message at the bottom (the gift card's code copied)
+  var toastTimer = 0;
+  var toast = function (msg) {
+    var t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2600);
   };
 
   // draw: the still layer once, what moves ~30 times a second
@@ -252,8 +792,12 @@
     requestAnimationFrame(frame);
     if (ts - last < 33 || !still) return;
     last = ts;
-    g.drawImage(still, 0, 0);
-    P.drawPosterMotion(g, opts, now(), clock);
+    var t = now();
+    if (movie) return;
+    if (on3d) {
+      layers.current = P.stageFrame(canvas, still, opts, t, clock);
+      stageTime.current = { t: t, start: 0, lit: clock.lit.slice(), end: clock.blowAt != null ? clock.blowAt : clock.popAt, pace: PACE };
+    } else P.drawPosterFrame(g, still, opts, t, clock);
   };
 
   var ready = Promise.all([load(pic(data.p)), load(pic(data.b)), P.loadPosterFonts()]).then(function (r) {
@@ -261,14 +805,27 @@
     opts.background = r[1];
     still = P.paintPhotoPoster(Object.assign({}, opts, { layer: "base" }));
   });
+  // the 3D stage made ready behind the cover (its models loaded, its shaders built) while the cover's
+  // still up, so the film never stutters to get them ready once it's playing
+  var prepared = Promise.all([ready, start3d()]).then(function (r) {
+    // a photo from a host that won't let it be used (only shown) can't go on the 3D stage: the flat 3D look
+    var clean = true;
+    try { still.getContext("2d").getImageData(0, 0, 1, 1); } catch (e) { clean = false; }
+    if (r[1] && clean) {
+      $("stage").hidden = false; // (under the cover: it needs a size to draw)
+      if (opts.effect === "movie") return mountMovie();
+      try { mount3d(); } catch (e) { on3d = false; canvas.style.display = ""; $("stage3d").hidden = true; } // the flat 3D look, then
+    }
+  });
   $("open").onclick = function () {
     $("cover").hidden = true;
     $("stage").hidden = false;
     t0 = performance.now();
     play(function () { P.tada(); });
-    ready.then(function () {
+    prepared.then(function () { return movie ? playMovie() : null; }).then(function () {
+      t0 = performance.now(); // the film from its opening shot
       requestAnimationFrame(frame);
-      later(lightAll, 700);
+      startFilm(); // 🎬 titles, the lights, the finale, the gift, the credits
     });
   };
 })();
