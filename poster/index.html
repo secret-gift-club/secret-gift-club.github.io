@@ -53,7 +53,7 @@
     box-shadow: 0 0 0 1px rgba(255,255,255,.1), 0 24px 70px -12px rgba(255,94,156,.45); touch-action: none; }
   .stage3d > div { position: absolute; inset: 0; }
   /* 🎥 the movie: a wide screen */
-  .stage.movie { width: min(94vw, calc((100vh - 96px) * 16 / 9), 960px); }
+  .stage.movie { width: min(98vw, calc((100vh - 48px) * 16 / 9), 1400px); } /* (the film: as big as the screen lets it) */
   .stage.movie .stage3d { aspect-ratio: 16 / 9; }
   .stage3d video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; }
   .stage3d canvas { border-radius: 0; box-shadow: none; }
@@ -249,10 +249,10 @@
   var v = data.v && typeof data.v === "object" ? data.v : null;
   var opts = {
     kind: data.k, theme: ["classic", "royal", "floral", "neon"].indexOf(data.th) >= 0 ? data.th : "classic", frame: data.fr === "circle" ? "circle" : "side", effect: data.fx === "movie" ? (data.k === "christmas" ? "movie" : "3d") : ["cinematic", "3d"].indexOf(data.fx) >= 0 ? data.fx : "none",
-    name: str(data.n, 60), age: str(data.a, 4).replace(/\D/g, ""), from: str(data.f, 60), wish: str(data.w, 300), closing: str(data.c, 80),
+    name: str(data.n, 60), age: str(data.a, 4).replace(/\D/g, ""), from: str(data.f, 60) || "Angular Minds Family", wish: str(data.w, 300), closing: str(data.c, 80),
     zoom: Math.min(2.5, Math.max(1, Number(data.z) || 1)), posY: Math.min(1, Math.max(0, data.y == null ? 0.3 : Number(data.y))),
     photo: null, background: null,
-    voucher: v ? { on: true, brand: str(v.b, 24), amount: Number(v.a) || 0, showAmount: Number(v.a) > 0, code: str(v.c, 24).replace(/[^A-Za-z0-9-]/g, "").toUpperCase(), showCode: false } : null // the code's only under the scratch card's foil
+    voucher: v ? { on: true, brand: str(v.b, 24), amount: Number(v.a) || 0, showAmount: Number(v.a) > 0, code: str(v.c, 24).replace(/[^A-Za-z0-9-]/g, "").toUpperCase(), sealed: str(v.e, 200).replace(/[^A-Za-z0-9_-]/g, ""), showCode: false } : null // the code's only under the scratch card's foil (🔐 `e`: sealed, opened as it's scratched)
   };
   var K = P.kindOf(opts.kind);
   var lights = P.lightsOf(opts);
@@ -341,20 +341,22 @@
     if (navigator.vibrate) try { navigator.vibrate(150); } catch (e) { /* not here */ }
     if (K.blow) play(P.blowWhoosh);
     later(function () { play(P.tada); }, 600);
-    later(function () { play(function () { var s = P.songFor(opts.kind); P.playSong(s.notes, { bpm: s.bpm }); }); }, 1500);
+    var xmas3d = on3d && !movie && opts.kind === "christmas" && xmasT;
+    // (🎄 the robot family's film: no song, its dialogue over the finale)
+    if (!xmas3d) later(function () { play(function () { var s = P.songFor(opts.kind); P.playSong(s.notes, { bpm: s.bpm }); }); }, 1500);
     var hurray = K.blow ? (opts.kind === "anniversary" ? "💞 Together, always" : "🎉 May all your wishes come true!") : K.emoji + " " + K.top + " " + K.title + (opts.name ? ", " + opts.name : "") + "!";
     if (on3d) {
       // 🎅 the last act on the stage (PosterFilm.jsx): Santa flies in, waves, leaves the present; it opens; he's off
-      var santa = opts.kind === "christmas";
+      // 🎄🤖 a Christmas card: the robot family's film (PosterXmasFilm.jsx); its lines come from the stage
+      // (onXmasLine: subtitles and voices); Santa's sleigh bells as he comes and goes; then the voucher's scratch card
+      var santa = opts.kind === "christmas" && xmasT;
       var at = function (story) { return story / PACE; }; // a moment of the last act, in real seconds
       if (santa) {
-        say(hurray, t + 0.5, t + at(1.0));
-        say("🎅 Ho ho ho! Here comes Santa…", t + at(1.1), t + at(3.4));
-        later(function () { play(function () { sleighBells(at(2.6)); }); }, at(0.6) * 1000);
-        later(function () { play(function () { hoHoHo("Ho ho ho! Merry Christmas!"); }); }, at(3.3) * 1000);
-        say("🎁 Santa brought a gift for you!", t + at(3.6), t + at(5.1));
-        later(function () { play(function () { sleighBells(at(2.4)); }); }, at(7.2) * 1000);
-        say("🎅 Bye bye! See you next Christmas…", t + at(7.5), t + at(10.0));
+        later(function () { play(function () { sleighBells(xmasT.arrive[1] - xmasT.arrive[0] + 0.6); }); }, xmasT.arrive[0] * 1000);
+        later(function () { play(function () { sleighBells(3.2); }); }, xmasT.leave[0] * 1000);
+        if (gift) later(showScratch, xmasT.scratch * 1000);
+        later(showCredits, xmasT.credits * 1000);
+        return;
       } else {
         say(hurray, t + 0.6, t + at(3.2));
         say("🎁 A gift is on its way to you…", t + at(3.3), t + at(5.1));
@@ -405,7 +407,7 @@
     $("caption").classList.remove("show");
     $("ftitle").classList.remove("show");
     var who = opts.from ? opts.from + " presents" : "A little film for you";
-    $("film").classList.toggle("wide", on3d && !movie);
+    $("film").classList.toggle("wide", on3d && !movie && !xmasT);
     // from black: the picture fading up as the film begins
     var fade = $("fade");
     fade.className = "fade black";
@@ -609,6 +611,35 @@
     src.connect(f).connect(g2).connect(c.destination);
     src.start();
   };
+  // 🔐 the voucher's code, sealed in the link by the app (PhotoPosterDrawer.jsx's sealCode, the same secret):
+  // AES-GCM, base64url salt (16) | iv (12) | ciphertext; opened only when the card's scratched
+  var GIFT_SEAL = "jarvis-poster-gift-seal-v1:7f3c9a1e5b2d48c6";
+  var unsealCode = function (sealed) {
+    var C = window.crypto && window.crypto.subtle;
+    if (!C || !sealed) return Promise.reject(new Error("no crypto"));
+    var b64 = sealed.replace(/-/g, "+").replace(/_/g, "/");
+    var bin = atob(b64 + "===".slice((b64.length + 3) % 4));
+    var all = Uint8Array.from(bin, function (ch) { return ch.charCodeAt(0); });
+    var salt = all.slice(0, 16), iv = all.slice(16, 28), ct = all.slice(28);
+    return C.importKey("raw", new TextEncoder().encode(GIFT_SEAL), "PBKDF2", false, ["deriveKey"])
+      .then(function (base) { return C.deriveKey({ name: "PBKDF2", salt: salt, iterations: 100000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]); })
+      .then(function (key) { return C.decrypt({ name: "AES-GCM", iv: iv }, key, ct); })
+      .then(function (buf) { return new TextDecoder().decode(buf).replace(/[^A-Za-z0-9-]/g, "").toUpperCase().slice(0, 24); });
+  };
+  // the code on the card, once it's open (sealed: opened now; an older link: its plain code)
+  var showCode = function () {
+    var gv = opts.voucher || {};
+    var put = function (code) {
+      if (!code) { $("tkNote").textContent = "😕 Code khul nahi paya: " + (opts.from || "the sender") + " se code maang lo"; $("tkNote").hidden = false; return; }
+      gv.code = code;
+      $("tkCode").textContent = code; $("tkCode").hidden = false;
+      $("scratchActs").hidden = false;
+      var url = REDEEM[String(gv.brand || "").toLowerCase().replace(/[^a-z]/g, "")];
+      if (url) $("scratchActs").appendChild(link("🛍 Redeem on " + gv.brand, url));
+    };
+    if (gv.sealed) unsealCode(gv.sealed).then(put, function () { put(""); });
+    else put(gv.code);
+  };
   var reveal = function () {
     if (scratched) return;
     scratched = true;
@@ -616,8 +647,9 @@
     $("swipe").hidden = true;
     $("ticket").classList.add("open");
     $("scratchHint").hidden = true;
-    var code = opts.voucher && opts.voucher.code;
-    $("scratchActs").hidden = !code;
+    var code = opts.voucher && (opts.voucher.code || opts.voucher.sealed);
+    $("scratchActs").hidden = true; // (shown with the code, once it's opened)
+    if (code) showCode();
     $("scratchTitle").textContent = code ? "🎉 Here's your gift card!" : "🎉 Your gift card!";
     confetti();
     play(P.tada);
@@ -631,10 +663,8 @@
     $("scratch").style.setProperty("--gc", P.posterAccent(opts));
     $("tkFor").textContent = opts.name ? "For " + opts.name : "Just for you";
     $("tkFrom").textContent = opts.from ? "From " + opts.from : "";
-    if (gv.code) { $("tkCode").textContent = gv.code; $("tkCode").hidden = false; }
-    else { $("tkNote").textContent = "Your code will come from " + (opts.from || "the sender") + " separately 💌"; $("tkNote").hidden = false; }
-    var url = REDEEM[String(gv.brand || "").toLowerCase().replace(/[^a-z]/g, "")];
-    if (url && gv.code) $("scratchActs").appendChild(link("🛍 Redeem on " + gv.brand, url));
+    // (the code itself only once it's scratched: showCode)
+    if (!gv.code && !gv.sealed) { $("tkNote").textContent = "Your code will come from " + (opts.from || "the sender") + " separately 💌"; $("tkNote").hidden = false; }
     paintFoil();
     // scratching: a soft brush rubs the foil away; once over half of it's gone, the rest falls off
     var drawing = false, last = null, moves = 0;
@@ -681,6 +711,7 @@
   $("scratchClose").onclick = function () { $("scratch").hidden = true; };
   $("tkCopy").onclick = function () {
     var code = opts.voucher.code, b = $("tkCopy");
+    if (!code) return; // (not opened yet)
     copyText(code, function () {
       b.textContent = "✓ Copied: " + code;
       toast("📋 Code copied: " + code);
@@ -692,6 +723,7 @@
     sound = !sound;
     if (!sound) P.stopAll();
     if (film$) film$.muted = !sound; // (the movie's own voices and music)
+    if (!sound && voiceNow) { try { voiceNow.stop(); } catch (e) { /* done */ } voiceNow = null; }
     $("sound").textContent = sound ? "🔊" : "🔇";
   };
   // a tap on the card: lights the one tapped (or the rest, one by one); once they're all alight, blows a cake's out
@@ -720,7 +752,7 @@
       if (opts.effect === "movie") return resolve(!!document.createElement("video").canPlayType("video/mp4"));
       if (opts.effect !== "3d" || !webgl()) return resolve(false);
       var s = document.createElement("script");
-      s.src = "stage3d.js?v=e0a652c35d";
+      s.src = "stage3d.js?v=3589d9275c";
       s.onload = function () { resolve(!!window.PosterStage3D); };
       s.onerror = function () { resolve(false); };
       document.head.appendChild(s);
@@ -756,8 +788,59 @@
     var go = film$.play();
     return go && go.then ? go.catch(function () {}) : Promise.resolve();
   };
+  // 🎄🤖 the robot family's film (a Christmas card): its moments (PosterXmasFilm.jsx's XMAS), and its lines,
+  // told by the stage as each begins: a subtitle, and its voice (poster-voices/xmas/, made by Gemini) played
+  // through Web Audio (unlocked by the tap that opens the card)
+  var xmasT = null, voiceCtx = null, voiceBufs = {}, voiceNow = null, sayTimer = 0;
+  var loadVoices = function (lines) {
+    var C = window.AudioContext || window.webkitAudioContext;
+    if (!C || !window.fetch) return;
+    voiceCtx = voiceCtx || new C();
+    lines.forEach(function (f) {
+      fetch(f).then(function (r) { return r.ok ? r.arrayBuffer() : null; }).then(function (b) {
+        if (!b) return;
+        voiceCtx.decodeAudioData(b, function (buf) { voiceBufs[f] = buf; }, function () {});
+      }).catch(function () {});
+    });
+  };
+  var sayName = function (text) {
+    if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+    var u = new SpeechSynthesisUtterance(text);
+    var vs = window.speechSynthesis.getVoices();
+    // (Santa's voice is a deep English one: the name in an English voice, a man's if there is one, clear, not too low)
+    var en = vs.filter(function (v) { return /^en/i.test(v.lang); });
+    u.voice = en.filter(function (v) { return /en-GB/i.test(v.lang) && /male|ryan|george|daniel/i.test(v.name); })[0] || en.filter(function (v) { return /en-IN/i.test(v.lang); })[0] || en.filter(function (v) { return /en-GB/i.test(v.lang); })[0] || en[0] || null;
+    u.pitch = 0.8;
+    u.rate = 0.92;
+    window.speechSynthesis.speak(u);
+  };
+  var onXmasLine = function (l) {
+    var c = $("caption");
+    c.textContent = l.emoji + " " + l.name + ": " + l.text;
+    c.classList.add("show");
+    clearTimeout(sayTimer);
+    sayTimer = setTimeout(function () { c.classList.remove("show"); }, Math.max(0.8, l.end - l.at) * 1000);
+    if (voiceNow) { try { voiceNow.stop(); } catch (e) { /* done */ } voiceNow = null; }
+    if (voiceCtx && voiceCtx.state === "suspended") voiceCtx.resume();
+    var buf = l.voice && voiceBufs[l.voice];
+    if (!sound || !buf || !voiceCtx) return;
+    var src = voiceCtx.createBufferSource(), g = voiceCtx.createGain();
+    src.buffer = buf;
+    g.gain.value = 1.0;
+    src.connect(g).connect(voiceCtx.destination);
+    // (the card's own name after Santa's wish, in the browser's voice)
+    if (l.say) src.onended = function () { if (sound && voiceNow === src) sayName(l.say); };
+    src.start();
+    voiceNow = src;
+  };
   var mount3d = function () {
     var box = $("stage3d");
+    var X = window.PosterStage3D.xmas;
+    if (opts.kind === "christmas" && X) {
+      xmasT = X.XMAS;
+      loadVoices(X.voices);
+      $("stage").classList.add("movie"); // (a wide screen, like the movie's: the tree and the family side by side)
+    }
     var tapped = false, down = null;
     box.addEventListener("pointerdown", function (e) { down = [e.clientX, e.clientY]; tapped = false; });
     // a tap on the card: the stage says where; a tap beside it (not a drag): as a tap off the card
@@ -768,7 +851,7 @@
     layers.current = P.stageFrame(canvas, still, opts, 0, {});
     window.PosterStage3D.mount(box, {
       source: { current: canvas }, layers: layers, photo: opts.photo, accent: P.posterAccent(opts),
-      film: { kind: opts.kind, gift: !!gift, brand: opts.voucher ? opts.voucher.brand : "" },
+      film: { kind: opts.kind, gift: !!gift, brand: opts.voucher ? opts.voucher.brand : "", from: opts.from, name: opts.name, onLine: onXmasLine },
       onTap: function (x, y) { tapped = true; tapAt(x, y); }, canvasRef: glCanvas, timeRef: stageTime
     });
     canvas.style.display = "none"; // (its CSS shows it, hidden or not)
@@ -818,6 +901,7 @@
     }
   });
   $("open").onclick = function () {
+    if (voiceCtx && voiceCtx.state === "suspended") voiceCtx.resume(); // (the family's voices: allowed by this tap)
     $("cover").hidden = true;
     $("stage").hidden = false;
     t0 = performance.now();
