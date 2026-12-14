@@ -1879,14 +1879,16 @@ const drawPosterMotion = (g, opts = {}, t = 0, show = {}) => {
  *    shine sliding over it, its shadow and a reflection on the floor.
  * At t = 0 (animation off, the saved picture) each is a still in that look.
  */
-const POSTER_EFFECTS = { none: "✨ Normal", cinematic: "🎬 Cinematic", "3d": "🧊 3D", movie: "🎥 Movie" };
+const POSTER_EFFECTS = { none: "✨ Normal", cinematic: "🎬 Cinematic", "3d": "🧊 3D", movie: "🎥 Movie", jarvis: "🤖 Jarvis" };
 /**
  * 🎥 movie: the "Christmas Magic" film (a Blender short, tools/movie/christmas_magic.py → public/movie/),
  * a Christmas card's alone (MOVIE_KINDS).
  * Where only a flat picture can be made (the saved PNG, the GIF) it's drawn as cinematic.
  */
 const MOVIE_KINDS = ["christmas"];
-const effectsFor = (kind) => Object.entries(POSTER_EFFECTS).filter(([id]) => id !== "movie" || MOVIE_KINDS.includes(kind));
+/** 🤖🎅 jarvis: the "Jarvis" film (PosterJarvisXmas.js: Jarvis in a Santa hat with a gift voucher), a Christmas card's alone too. */
+const FILM_EFFECTS = ["movie", "jarvis"];
+const effectsFor = (kind) => Object.entries(POSTER_EFFECTS).filter(([id]) => !FILM_EFFECTS.includes(id) || MOVIE_KINDS.includes(kind));
 /** The card's accent colour (its theme / festival), e.g. for the 3D stage's halo. */
 const posterAccent = (opts = {}) => {
   const a = look(opts.theme, opts.kind).accent;
@@ -1894,7 +1896,7 @@ const posterAccent = (opts = {}) => {
 };
 const effectOf = (opts = {}) => (POSTER_EFFECTS[opts.effect] ? opts.effect : "none");
 // what's drawn on a flat picture: the movie as cinematic
-const flatEffect = (opts) => (effectOf(opts) === "movie" ? "cinematic" : effectOf(opts));
+const flatEffect = (opts) => (FILM_EFFECTS.includes(effectOf(opts)) ? "cinematic" : effectOf(opts));
 
 const CINE_BAR = 46; // letterbox bars, top and bottom
 const cineCam = (t) => ({ s: 1.045 + 0.025 * Math.sin(t * 0.35), dx: Math.sin(t * 0.21) * 12, dy: Math.cos(t * 0.17) * 8 });

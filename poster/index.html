@@ -34,6 +34,12 @@
   from the sky); then a gift voucher comes as a scratch card (its code under
   the foil, Copy once it's scratched off), Santa flies off, and the credits at
   ~20 s.
+  🤖🎅 A Christmas card sent with fx "jarvis" (or any Christmas card's link opened with ?fx=jarvis before the #,
+  the rest of the link unchanged) is the "Jarvis" film instead: Jarvis in a Santa hat, holding up a GIFT VOUCHER
+  in a cosy room (the tree by the snowy window, the fire, the stockings), in 3D (jarvis3d.js, made by
+  automation/scripts/build-poster-jarvis.js from PosterJarvisXmas.js), with the robot family film's own lines
+  and voices (poster-voices/xmas/); then the gift card (scratch it) and the credits. Where it can't run: the card
+  as it was sent.
 -->
 <style>
   :root { --bg: #0b0614; --ink: #fff7fb; --muted: #d9c7e6; --accent: #ff5e9c; --gold: #f6c445; --glass: rgba(255,255,255,.08); --line: rgba(255,255,255,.16); }
@@ -162,6 +168,91 @@
   .scratch .close { position: absolute; top: 11%; right: 6%; z-index: 3; font-size: 12px; padding: 4px 10px; background: rgba(0,0,0,.5); }
   @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
 
+  /* 🤖🎅 the Jarvis film's gift card: the video's own GIFT VOUCHER (cream, a red ribbon and bow, holly), and
+     mini Santa-hat robots that come and scratch its foil off */
+  .scratch.jv .ticket { box-shadow: 0 22px 60px -12px rgba(0,0,0,.8), 0 0 46px -6px rgba(255,170,90,.75), 0 0 0 1.5px rgba(212,160,60,.9); }
+  .scratch.jv .gc { color: #8a1424; padding-left: 17%;
+    background:
+      linear-gradient(90deg, transparent 5%, #c8102e 5%, #e0253f 7.5%, #a00d24 10%, transparent 10%),
+      radial-gradient(circle at 85% 15%, rgba(255,255,255,.7), transparent 40%),
+      radial-gradient(circle at 90% 95%, rgba(200,16,46,.12), transparent 45%),
+      linear-gradient(160deg, #fffaf0 0%, #fbefd6 55%, #f2dfb8 100%); }
+  .scratch.jv .gc::before { border-color: rgba(176,128,40,.65); }
+  .scratch.jv .gc::after { content: "🎀"; position: absolute; left: 1.5%; top: 2%; font-size: clamp(26px, 7vw, 40px); filter: drop-shadow(0 2px 3px rgba(0,0,0,.3)); }
+  .scratch.jv .gc-brand { background: linear-gradient(180deg, #d4a43c, #9a6a12); -webkit-background-clip: text; background-clip: text; font-size: clamp(16px, 4.6vw, 26px); }
+  .scratch.jv .gc-label { color: #c8102e; font-weight: 700; letter-spacing: .22em; }
+  .scratch.jv .gc-chip { visibility: hidden; }
+  .scratch.jv .gc-amount { color: #b3122b; text-shadow: none; }
+  .scratch.jv .gc-panel { background: rgba(138,20,36,.08); box-shadow: inset 0 0 0 1.5px rgba(200,16,46,.6), inset 0 2px 8px rgba(0,0,0,.15); }
+  .scratch.jv .gc-code { color: #8a1424; text-shadow: none; }
+  .scratch.jv .gc-note { color: #6b3a2a; }
+  .scratch.jv .gc-from { color: #8a5a2a; }
+  .scratch.jv .gc-holly { position: absolute; right: 4%; bottom: 3%; font-size: clamp(14px, 3.6vw, 20px); opacity: .9; pointer-events: none; }
+  /* ⚙ the mechanical card: two brushed-steel shutters over the voucher, gears turning, a crank the robots wind */
+  .scratch.jv .foil, .scratch.jv .swipe { display: none; }
+  .mech { position: absolute; inset: 0; z-index: 3; cursor: pointer; }
+  .mech[hidden] { display: none; }
+  /* two brushed-steel shutters, their inner edges toothed so they lock into each other */
+  .mech .sh { position: absolute; top: 0; bottom: 0; width: 54%; transition: transform 1.4s cubic-bezier(.65,0,.2,1);
+    background:
+      linear-gradient(115deg, transparent 30%, rgba(255,255,255,.38) 42%, transparent 54%),
+      repeating-linear-gradient(90deg, rgba(255,255,255,.06) 0 1px, transparent 1px 3px),
+      linear-gradient(180deg, #e3e8ec 0%, #a7b1ba 34%, #d3d9df 58%, #808b96 100%);
+    filter: drop-shadow(0 0 3px rgba(0,0,0,.6)); }
+  .mech .sh.l { left: 0; clip-path: polygon(0 0, 92.6% 0, 100% 8%, 92.6% 16%, 100% 24%, 92.6% 32%, 100% 40%, 92.6% 48%, 100% 56%, 92.6% 64%, 100% 72%, 92.6% 80%, 100% 88%, 92.6% 96%, 92.6% 100%, 0 100%); }
+  .mech .sh.r { right: 0; clip-path: polygon(7.4% 0, 100% 0, 100% 100%, 7.4% 100%, 7.4% 96%, 0 88%, 7.4% 80%, 0 72%, 7.4% 64%, 0 56%, 7.4% 48%, 0 40%, 7.4% 32%, 0 24%, 7.4% 16%, 0 8%); }
+  .mech .sh::before { content: ""; position: absolute; inset: 9% 14% 20% 12%; border-radius: 8px;
+    box-shadow: inset 0 0 0 2px rgba(60,70,80,.35), inset 0 2px 6px rgba(0,0,0,.25);
+    background: repeating-linear-gradient(0deg, rgba(40,48,56,.2) 0 2px, transparent 2px 8px); }
+  .mech .rv { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff, #8c96a0 60%, #3b444d); box-shadow: 0 1px 1px rgba(0,0,0,.5); }
+  .mech .stripe { position: absolute; left: 0; right: 0; height: 9%; bottom: 5%;
+    background: repeating-linear-gradient(-45deg, #f6c445 0 10px, #1e242b 10px 20px); box-shadow: inset 0 1px 2px rgba(0,0,0,.5); }
+  .mech .tag { position: absolute; top: 4.5%; left: 0; right: 0; text-align: center; font: 800 clamp(9px, 2.4vw, 12px)/1 "Poppins", sans-serif;
+    letter-spacing: .3em; color: #2c343c; text-shadow: 0 1px 0 rgba(255,255,255,.7); z-index: 2; pointer-events: none; transition: opacity .4s; }
+  .mech .part { position: absolute; z-index: 2; pointer-events: none; transition: opacity .5s, transform .9s cubic-bezier(.5,0,.3,1); }
+  .mech .part svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .mech .wheel { width: 30%; aspect-ratio: 1; left: 35%; top: 26%; filter: drop-shadow(0 4px 6px rgba(0,0,0,.5)); }
+  .mech .g2 { width: 16%; aspect-ratio: 1; left: 13%; top: 16%; }
+  .mech .g3 { width: 13%; aspect-ratio: 1; left: 24%; top: 50%; }
+  .mech .g4 { width: 15%; aspect-ratio: 1; right: 22%; top: 52%; }
+  .mech .gauge { width: 14%; aspect-ratio: 1; right: 10%; top: 13%; }
+  .mech .needle { transform-origin: 50px 56px; transform: rotate(-62deg); transition: transform .3s; }
+  .mech .led { position: absolute; z-index: 2; left: 7%; top: 13%; width: 10px; height: 10px; border-radius: 50%; background: #ff2a3d;
+    box-shadow: 0 0 8px #ff2a3d, inset 0 -2px 3px rgba(0,0,0,.4); animation: blink .8s steps(2) infinite; }
+  .mech.open .led, .mech.unlock .led { background: #3dff7a; box-shadow: 0 0 12px #3dff7a; animation: none; }
+  .mech .crank { width: 15%; aspect-ratio: 1; right: 1.5%; top: 34%; }
+  .mech .spin { animation: gspin 2.6s linear infinite; animation-play-state: paused; transform-origin: 50% 50%; transform-box: fill-box; }
+  .mech .spin.rev { animation-direction: reverse; }
+  .mech.run .spin { animation-play-state: running; }
+  .mech.fast .spin { animation-duration: .6s; }
+  .mech.run .sh { animation: rattle .1s linear infinite alternate; }
+  .mech.open .sh { animation: none; }
+  .mech.open .sh.l { transform: translateX(-104%); }
+  .mech.open .sh.r { transform: translateX(104%); }
+  .mech.open .part, .mech.open .tag, .mech.open .led { opacity: 0; }
+  .mech.open .wheel { transform: scale(1.5) rotate(140deg); }
+  .mech.open { pointer-events: none; }
+  .mech .puff { position: absolute; z-index: 3; width: 18%; aspect-ratio: 1; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle, rgba(255,255,255,.85), rgba(255,255,255,0) 65%); animation: puff 1.3s ease-out forwards; }
+  @keyframes puff { from { opacity: .9; transform: translate(-50%, -50%) scale(.3); } to { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% - 60%)) scale(1.8); } }
+  @keyframes gspin { to { transform: rotate(360deg); } }
+  @keyframes rattle { from { margin-top: 0; } to { margin-top: 1px; } }
+  @keyframes blink { 50% { opacity: .35; } }
+  /* the voucher, once it's out: a little lift and a warm glow */
+  .scratch.jv .ticket.open { animation: lift 1.2s cubic-bezier(.2,1.4,.4,1) both; }
+  @keyframes lift { 0% { transform: scale(.97); box-shadow: 0 0 0 1.5px rgba(212,160,60,.9); } 45% { transform: scale(1.05); box-shadow: 0 0 70px 8px rgba(255,200,90,.85), 0 0 0 1.5px rgba(212,160,60,.9); } 100% { transform: none; } }
+  .mini-bot { position: absolute; z-index: 4; width: clamp(34px, 9vw, 52px); pointer-events: none; filter: drop-shadow(0 4px 5px rgba(0,0,0,.45)); transition: opacity .5s; }
+  .mini-bot svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .mini-bot .arm { transform-origin: 30px 30px; animation: rubarm .22s ease-in-out infinite alternate; }
+  .mini-bot .legs { animation: hop .3s ease-in-out infinite alternate; }
+  .mini-bot.cheer .arm { animation: wave .35s ease-in-out infinite alternate; }
+  .mini-bot.cheer { animation: jump .45s ease-in-out 3 alternate; }
+  .mini-bot.bye { opacity: 0; }
+  @keyframes rubarm { from { transform: rotate(-35deg); } to { transform: rotate(25deg); } }
+  @keyframes wave { from { transform: rotate(-150deg); } to { transform: rotate(-100deg); } }
+  @keyframes hop { to { transform: translateY(-1.5px); } }
+  @keyframes jump { to { transform: translateY(-14px); } }
+
   /* the cover: a gift to tap open (the tap also lets the sound play) */
   .cover { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; text-align: center; padding: 24px;
     background: radial-gradient(ellipse at center, rgba(80,20,90,.85), rgba(8,4,16,.96)); backdrop-filter: blur(10px); }
@@ -215,6 +306,7 @@
         <div class="gc-from"><span id="tkFor"></span><span id="tkFrom"></span></div>
         <div class="gc-shine"></div>
       </div>
+      <div class="mech" id="mech" hidden aria-label="Tap to open your gift"></div>
     </div>
     <div class="hint" id="scratchHint">✨ Scratch the silver strip to reveal your code</div>
     <div class="acts" id="scratchActs" hidden>
@@ -227,7 +319,7 @@
 
 <div class="bad" id="bad" hidden>This card's link looks incomplete. Please ask the sender to send it again 🙏</div>
 
-<script src="poster.js?v=959b91e6a4"></script>
+<script src="poster.js?v=16d726d97a"></script>
 <script>
 (function () {
   var P = window.Poster;
@@ -254,6 +346,9 @@
     photo: null, background: null,
     voucher: v ? { on: true, brand: str(v.b, 24), amount: Number(v.a) || 0, showAmount: Number(v.a) > 0, code: str(v.c, 24).replace(/[^A-Za-z0-9-]/g, "").toUpperCase(), sealed: str(v.e, 200).replace(/[^A-Za-z0-9_-]/g, ""), showCode: false } : null // the code's only under the scratch card's foil (🔐 `e`: sealed, opened as it's scratched)
   };
+  // 🤖🎅 the "Jarvis" film: a Christmas card sent with fx "jarvis", or its link opened with ?fx=jarvis (or ?jarvis)
+  var query = (function () { try { return new URLSearchParams(location.search); } catch (e) { return null; } })();
+  var wantJarvis = opts.kind === "christmas" && (data.fx === "jarvis" || !!(query && (/^(jarvis|robot)$/i.test(query.get("fx") || "") || query.has("jarvis"))));
   var K = P.kindOf(opts.kind);
   var lights = P.lightsOf(opts);
   var n = lights.length;
@@ -407,12 +502,13 @@
     $("caption").classList.remove("show");
     $("ftitle").classList.remove("show");
     var who = opts.from ? opts.from + " presents" : "A little film for you";
-    $("film").classList.toggle("wide", on3d && !movie && !xmasT);
+    $("film").classList.toggle("wide", on3d && !movie && !xmasT && !robot);
     // from black: the picture fading up as the film begins
     var fade = $("fade");
     fade.className = "fade black";
     void fade.offsetWidth;
     fade.className = "fade";
+    if (robot) return jarvisFilm(who);
     if (movie) return movieFilm(who);
     if (on3d) {
       // slow, like a film's opening: the names over the camera's long glide in
@@ -450,6 +546,18 @@
       say("💝 " + wish + (opts.from ? "  — " + opts.from : ""), after, after + 3.8);
       after += 4.0;
     }
+    if (gift) cue(after, showScratch);
+    cue(gift ? after + 1.2 : after, showCredits);
+  };
+  // 🤖🎅 the "Jarvis" film (PosterJarvisXmas.js): the names over its opening, then its lines (the robot family
+  // film's, told by the film as each begins: subtitles and voices, onXmasLine); then the gift card and the credits
+  var jarvisFilm = function (who) {
+    done = true; // (no lights to catch: the film's the story)
+    P.stopAll();
+    title("", who, 0.8, 3.9);
+    title(opts.name ? "for " + opts.name : "", "Merry Christmas", 4.4, 8.2);
+    robot.start();
+    var after = film$ && film$.duration > 0 && isFinite(film$.duration) ? film$.duration + 0.2 : robot.end; // (the whole video over: then the gift)
     if (gift) cue(after, showScratch);
     cue(gift ? after + 1.2 : after, showCredits);
   };
@@ -655,6 +763,194 @@
     play(P.tada);
     if (navigator.vibrate) try { navigator.vibrate([60, 40, 120]); } catch (e) { /* not here */ }
   };
+
+  // 🤖🎅 mini robots (the video's Jarvis, small: white, a dark face with a cyan smile, a Santa hat) walk onto the
+  // foil and scratch it off, a lane each; then they cheer and go. The card can still be scratched by hand.
+  var BOT_SVG = '<svg viewBox="0 0 40 58" aria-hidden="true">' +
+    '<path d="M9 15 Q20 -2 33 8 L31 15 Z" fill="#d0142c"/><circle cx="34" cy="8" r="3.2" fill="#fff"/>' +
+    '<rect x="7" y="13" width="26" height="5" rx="2.5" fill="#fff"/>' +
+    '<rect x="8" y="17" width="24" height="17" rx="7" fill="#f4f6f8" stroke="#c9d0d6"/>' +
+    '<rect x="11" y="20" width="18" height="11" rx="4.5" fill="#101826"/>' +
+    '<path d="M14 25 q2 -2 4 0 M22 25 q2 -2 4 0" stroke="#5ee7ff" stroke-width="1.4" fill="none" stroke-linecap="round"/>' +
+    '<path d="M16.5 28 q3.5 2.5 7 0" stroke="#5ee7ff" stroke-width="1.3" fill="none" stroke-linecap="round"/>' +
+    '<rect x="11" y="35" width="18" height="13" rx="5" fill="#f4f6f8" stroke="#c9d0d6"/><circle cx="20" cy="41" r="2" fill="#5ee7ff"/>' +
+    '<g class="arm"><rect x="28" y="35" width="4" height="10" rx="2" fill="#e6eaee" stroke="#c9d0d6"/><circle cx="30" cy="46" r="2.6" fill="#f6c445"/></g>' +
+    '<rect x="8" y="35" width="4" height="10" rx="2" fill="#e6eaee" stroke="#c9d0d6"/>' +
+    '<g class="legs"><rect x="13" y="48" width="5" height="8" rx="2" fill="#2a3340"/><rect x="22" y="48" width="5" height="8" rx="2" fill="#2a3340"/></g></svg>';
+  // ⚙ the mechanical card (the Jarvis film's): a little vault, opened by the mini robots winding its crank
+  var gearSvg = function (teeth, fill, rev) {
+    var R = 50, r = 41, pts = [], n = teeth * 4;
+    for (var i = 0; i < n; i++) {
+      var a = (i / n) * Math.PI * 2, rr = (i % 4 === 1 || i % 4 === 2) ? R : r;
+      pts.push((50 + rr * Math.cos(a)).toFixed(1) + "," + (50 + rr * Math.sin(a)).toFixed(1));
+    }
+    var spokes = "";
+    for (var k = 0; k < 5; k++) { var b = k * 72 * Math.PI / 180; spokes += '<line x1="50" y1="50" x2="' + (50 + 30 * Math.cos(b)).toFixed(1) + '" y2="' + (50 + 30 * Math.sin(b)).toFixed(1) + '" stroke="rgba(0,0,0,.3)" stroke-width="6"/>'; }
+    return '<svg viewBox="0 0 100 100"><defs><radialGradient id="gg' + teeth + fill.slice(1) + '" cx=".35" cy=".3"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".6" stop-color="' + fill + '" stop-opacity="0"/></radialGradient></defs>' +
+      '<g class="spin' + (rev ? " rev" : "") + '"><polygon points="' + pts.join(" ") + '" fill="' + fill + '" stroke="rgba(0,0,0,.5)" stroke-width="2"/>' +
+      '<circle cx="50" cy="50" r="41" fill="url(#gg' + teeth + fill.slice(1) + ')"/>' +
+      '<circle cx="50" cy="50" r="33" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="2"/>' + spokes +
+      '<circle cx="50" cy="50" r="11" fill="#2a3138" stroke="#f6c445" stroke-width="3"/></g></svg>';
+  };
+  // the vault's wheel: a chrome ring with spokes and red knobs, its hub a gold boss
+  var wheelSvg = function () {
+    var spokes = "";
+    for (var k = 0; k < 6; k++) {
+      var b = k * 60 * Math.PI / 180, x = 50 + 44 * Math.cos(b), y = 50 + 44 * Math.sin(b);
+      spokes += '<line x1="50" y1="50" x2="' + x.toFixed(1) + '" y2="' + y.toFixed(1) + '" stroke="#6b7580" stroke-width="7" stroke-linecap="round"/>' +
+        '<line x1="50" y1="50" x2="' + x.toFixed(1) + '" y2="' + y.toFixed(1) + '" stroke="#dfe5ea" stroke-width="3" stroke-linecap="round"/>' +
+        '<circle cx="' + (50 + 50 * Math.cos(b)).toFixed(1) + '" cy="' + (50 + 50 * Math.sin(b)).toFixed(1) + '" r="6" fill="#d0142c" stroke="#7a0a18" stroke-width="1.5"/>';
+    }
+    return '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="#2c343c" opacity=".35"/>' +
+      '<g class="spin">' + spokes + '<circle cx="50" cy="50" r="40" fill="none" stroke="#56606a" stroke-width="8"/><circle cx="50" cy="50" r="40" fill="none" stroke="#e8edf1" stroke-width="3"/>' +
+      '<circle cx="50" cy="50" r="15" fill="#c9a24a" stroke="#7a5a14" stroke-width="2"/><circle cx="46" cy="46" r="5" fill="#fff3c4" opacity=".7"/>' +
+      '<text x="50" y="55" text-anchor="middle" font-size="12" font-weight="800" fill="#6b4a0c">J</text></g></svg>';
+  };
+  var gaugeSvg = '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#f4f1e6" stroke="#56606a" stroke-width="6"/>' +
+    '<path d="M18 62 A34 34 0 0 1 82 62" fill="none" stroke="#3dbb5a" stroke-width="6"/><path d="M66 31 A34 34 0 0 1 82 62" fill="none" stroke="#d0142c" stroke-width="6"/>' +
+    '<g class="needle"><line x1="50" y1="56" x2="50" y2="20" stroke="#1e242b" stroke-width="4" stroke-linecap="round"/></g><circle cx="50" cy="56" r="6" fill="#1e242b"/>' +
+    '<text x="50" y="84" text-anchor="middle" font-size="11" font-weight="700" fill="#56606a">PSI</text></svg>';
+  var crankSvg = '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="22" fill="#3b444d" stroke="#9aa5b0" stroke-width="4"/>' +
+    '<g class="spin"><rect x="44" y="46" width="12" height="44" rx="6" fill="#7d8893" stroke="#3b444d" stroke-width="2"/><circle cx="50" cy="50" r="12" fill="#c9a24a" stroke="#7a5a14" stroke-width="2"/>' +
+    '<circle cx="50" cy="92" r="11" fill="#d0142c" stroke="#7a0a18" stroke-width="2.5"/><circle cx="47" cy="89" r="3.5" fill="#ff8a96"/></g></svg>';
+  var buildMech = function () {
+    var m = $("mech");
+    if (m.childNodes.length) return m;
+    var rivets = function (l) {
+      return [[l ? 4 : 14, 4], [l ? 4 : 14, 88], [l ? 80 : 90, 4], [l ? 80 : 90, 88]].map(function (q) { return '<i class="rv" style="left:' + q[0] + '%;top:' + q[1] + '%"></i>'; }).join("") +
+        '<div class="stripe"></div>';
+    };
+    m.innerHTML = '<div class="sh l">' + rivets(true) + '</div><div class="sh r">' + rivets(false) + '</div>' +
+      '<div class="tag">⚙ GIFT VAULT ⚙</div><div class="led"></div>' +
+      '<div class="part g2">' + gearSvg(10, "#9aa5b0", true) + '</div>' +
+      '<div class="part g3">' + gearSvg(8, "#b87333") + '</div>' +
+      '<div class="part g4">' + gearSvg(9, "#c9a24a", true) + '</div>' +
+      '<div class="part wheel">' + wheelSvg() + '</div>' +
+      '<div class="part gauge">' + gaugeSvg + '</div>' +
+      '<div class="part crank">' + crankSvg + '</div>';
+    return m;
+  };
+  // its sounds: a ratchet's ticks (rising as it's wound), the lock's thunk, the shutters' whoosh
+  var tone = function (type, f0, f1, dur, vol) {
+    var C = window.AudioContext || window.webkitAudioContext;
+    if (!C) return;
+    bellCtx = bellCtx || new C();
+    var c = bellCtx, o = c.createOscillator(), g2 = c.createGain(), st = c.currentTime + 0.005;
+    o.type = type; o.frequency.setValueAtTime(f0, st); o.frequency.exponentialRampToValueAtTime(f1, st + dur);
+    g2.gain.setValueAtTime(0.0001, st); g2.gain.exponentialRampToValueAtTime(vol, st + 0.006); g2.gain.exponentialRampToValueAtTime(0.0001, st + dur);
+    o.connect(g2).connect(c.destination); o.start(st); o.stop(st + dur + 0.02);
+  };
+  var whoosh = function () {
+    var C = window.AudioContext || window.webkitAudioContext;
+    if (!C) return;
+    bellCtx = bellCtx || new C();
+    var c = bellCtx, len = Math.floor(c.sampleRate * 1.1), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / len);
+    var src = c.createBufferSource(), f = c.createBiquadFilter(), g2 = c.createGain(), st = c.currentTime;
+    src.buffer = buf; f.type = "bandpass"; f.Q.value = 1.2; f.frequency.setValueAtTime(300, st); f.frequency.exponentialRampToValueAtTime(2400, st + 1.0);
+    g2.gain.value = 0.12;
+    src.connect(f).connect(g2).connect(c.destination); src.start();
+  };
+  var wound = 0; // 0..1: how far the crank's wound (the gauge's needle)
+  var setWound = function (u) {
+    wound = Math.max(wound, Math.min(1, u));
+    var nd = $("mech").querySelector(".needle");
+    if (nd) nd.style.transform = "rotate(" + (-62 + 124 * wound).toFixed(1) + "deg)";
+  };
+  var steam = function () {
+    var m = $("mech");
+    [[50, 12, "-30%"], [50, 50, "40%"], [50, 86, "-50%"], [48, 30, "60%"], [52, 70, "-70%"]].forEach(function (q, i) {
+      setTimeout(function () {
+        var p = document.createElement("div");
+        p.className = "puff";
+        p.style.left = q[0] + "%"; p.style.top = q[1] + "%"; p.style.setProperty("--dx", q[2]);
+        m.appendChild(p);
+        setTimeout(function () { p.remove(); }, 1400);
+      }, i * 90);
+    });
+  };
+  var sparks = function () {
+    var r = $("ticket").getBoundingClientRect(), out = [];
+    for (var i = 0; i < 46; i++) {
+      var p = toFx(r.left + r.width / 2, r.top + r.height * Math.random()), a = Math.random() * Math.PI * 2, sp = 2 + Math.random() * 6;
+      out.push({ x: p[0], y: p[1], vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 2, g: 0.2, a: 0, va: 0, w: 2.5, h: 2.5, life: 25 + Math.random() * 25, c: ["#fff3b0", "#ffd166", "#ff9a3c"][i % 3] });
+    }
+    spawn(out);
+  };
+  var mechOpen = function () {
+    var m = $("mech");
+    if (scratched || m.classList.contains("unlock")) return;
+    setWound(1);
+    m.classList.add("run", "fast", "unlock");
+    play(function () { tone("sine", 140, 55, 0.35, 0.35); tone("square", 1800, 900, 0.05, 0.05); }); // the bolts let go: thunk
+    setTimeout(function () {
+      m.classList.add("open");
+      steam(); sparks();
+      play(whoosh);
+      setTimeout(function () { reveal(); m.hidden = true; }, 1200); // (once the shutters are back)
+    }, 450);
+  };
+  // 🤖🎅 mini robots (the video's Jarvis, small: white, a dark face with a cyan smile, a Santa hat) walk up to the
+  // vault: one winds the crank, one pushes the left shutter, one turns the wheel; the gears turn, the gauge rises,
+  // the bolts let go, the shutters slide open in a puff of steam; they cheer and go
+  var BOT_SVG = '<svg viewBox="0 0 40 58" aria-hidden="true">' +
+    '<path d="M9 15 Q20 -2 33 8 L31 15 Z" fill="#d0142c"/><circle cx="34" cy="8" r="3.2" fill="#fff"/>' +
+    '<rect x="7" y="13" width="26" height="5" rx="2.5" fill="#fff"/>' +
+    '<rect x="8" y="17" width="24" height="17" rx="7" fill="#f4f6f8" stroke="#c9d0d6"/>' +
+    '<rect x="11" y="20" width="18" height="11" rx="4.5" fill="#101826"/>' +
+    '<path d="M14 25 q2 -2 4 0 M22 25 q2 -2 4 0" stroke="#5ee7ff" stroke-width="1.4" fill="none" stroke-linecap="round"/>' +
+    '<path d="M16.5 28 q3.5 2.5 7 0" stroke="#5ee7ff" stroke-width="1.3" fill="none" stroke-linecap="round"/>' +
+    '<rect x="11" y="35" width="18" height="13" rx="5" fill="#f4f6f8" stroke="#c9d0d6"/><circle cx="20" cy="41" r="2" fill="#5ee7ff"/>' +
+    '<g class="arm"><rect x="28" y="35" width="4" height="10" rx="2" fill="#e6eaee" stroke="#c9d0d6"/><circle cx="30" cy="46" r="2.6" fill="#f6c445"/></g>' +
+    '<rect x="8" y="35" width="4" height="10" rx="2" fill="#e6eaee" stroke="#c9d0d6"/>' +
+    '<g class="legs"><rect x="13" y="48" width="5" height="8" rx="2" fill="#2a3340"/><rect x="22" y="48" width="5" height="8" rx="2" fill="#2a3340"/></g></svg>';
+  var mechOpening = false;
+  var botsGo = function () {
+    if (scratched || mechOpening) return;
+    mechOpening = true;
+    var m = $("mech"), reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) { setTimeout(mechOpen, 600); return; }
+    $("scratchHint").textContent = "🤖 The mini robots are opening your gift vault…";
+    var box = $("scratch");
+    // where each one stands, as a part of the card (0..1): by the crank (outside the right edge, facing it),
+    // at the left shutter, under the wheel; each walks in from its side
+    var jobs = [{ x: 1.05, y: 0.62, from: 1.45, dir: -1 }, { x: 0.06, y: 0.97, from: -0.35, dir: 1 }, { x: 0.43, y: 0.99, from: -0.5, dir: 1 }];
+    var bots = jobs.map(function (j, i) {
+      var el = document.createElement("div");
+      el.className = "mini-bot";
+      el.innerHTML = BOT_SVG;
+      box.appendChild(el);
+      return { el: el, j: j, delay: i * 0.25 };
+    });
+    var WALK = 1.2, WIND = 2.6, t0b = performance.now(), ticks = 0, opened = false;
+    var step = function (now) {
+      var t = (now - t0b) / 1000;
+      var br = box.getBoundingClientRect(), tr = $("ticket").getBoundingClientRect();
+      bots.forEach(function (b) {
+        var u = Math.min(1, Math.max(0, (t - b.delay) / WALK)), e = u * u * (3 - 2 * u);
+        var x = b.j.from + (b.j.x - b.j.from) * e, w = b.el.offsetWidth, h = b.el.offsetHeight;
+        b.el.style.left = (tr.left - br.left + x * tr.width - w / 2) + "px";
+        b.el.style.top = (tr.top - br.top + b.j.y * tr.height - h * 0.95) + "px";
+        b.el.style.transform = b.j.dir < 0 ? "scaleX(-1)" : "";
+      });
+      var at = t - WALK - 0.6;
+      if (at > 0 && !m.classList.contains("run")) m.classList.add("run"); // the crank's wound: the gears turn
+      if (at > 0 && at < WIND) {
+        setWound(at / WIND);
+        if (t * (8 + 8 * wound) > ticks) { ticks++; play(function () { tone("square", 700 + 900 * wound, 500, 0.04, 0.045); }); }
+      }
+      if (!opened && (scratched || at > WIND)) {
+        opened = true;
+        mechOpen();
+        setTimeout(function () { bots.forEach(function (b) { b.el.classList.add("cheer"); }); }, 1500);
+        setTimeout(function () { bots.forEach(function (b) { b.el.classList.add("bye"); }); }, 3000);
+        setTimeout(function () { bots.forEach(function (b) { b.el.remove(); }); }, 3600);
+        return;
+      }
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  };
   var setupScratch = function () {
     var gv = opts.voucher || {};
     $("ticket").style.setProperty("--gc", P.posterAccent(opts));
@@ -704,6 +1000,17 @@
     tk.addEventListener("pointerleave", function () { tk.style.transform = ""; });
   };
   var showScratch = function () {
+    if (robot) {
+      // 🤖🎅 after the Jarvis video: its own voucher's look, and the mini robots open it
+      $("scratch").classList.add("jv");
+      $("ticket").querySelector(".gc-label").textContent = "GIFT VOUCHER";
+      // ⚙ the mechanical card: shutters over it, opened by the mini robots (or a tap)
+      var m = buildMech();
+      m.hidden = false;
+      m.onclick = mechOpen;
+      $("scratchHint").textContent = "⚙ Tap the vault, or wait for the mini robots…";
+      setTimeout(botsGo, 1300); // (once the card's dealt)
+    }
     $("scratch").hidden = false;
     $("caption").classList.remove("show");
   };
@@ -749,6 +1056,13 @@
   };
   var start3d = function () {
     return new Promise(function (resolve) {
+      // (🤖🎅 the Jarvis film: the Gemini video, movie/jarvis-xmas.mp4, with its own robot's lines and voice)
+      if (wantJarvis && document.createElement("video").canPlayType("video/mp4")) return resolve("jarvis");
+      startOld().then(resolve);
+    });
+  };
+  var startOld = function () {
+    return new Promise(function (resolve) {
       if (opts.effect === "movie") return resolve(!!document.createElement("video").canPlayType("video/mp4"));
       if (opts.effect !== "3d" || !webgl()) return resolve(false);
       var s = document.createElement("script");
@@ -760,17 +1074,24 @@
   };
   // 🎥 the "Christmas Magic" film: a video (movie/christmas-magic.mp4), ready once it can play through
   var movie = false, film$ = null;
-  var mountMovie = function () {
+  // 🤖🎅 the "Jarvis" film, mounted: { lines, voices, end, ready, start() }
+  var robot = null;
+  // (now the Gemini video, played as it is: its own dialogue and voice; then the gift card and the credits)
+  var mountJarvis = function () {
+    robot = { end: 10.2, start: function () {} }; // (played by playMovie, as the movie is)
+    return mountMovie("movie/jarvis-xmas.mp4?v=616a2d52f6", "movie/jarvis-xmas.jpg", "Jarvis wishes you a Merry Christmas");
+  };
+  var mountMovie = function (src, poster, label) {
     return new Promise(function (resolve) {
       var box = $("stage3d");
       film$ = document.createElement("video");
-      film$.src = "movie/christmas-magic.mp4?v=20ba9a7102";
-      film$.poster = "movie/christmas-magic.jpg";
+      film$.src = src || "movie/christmas-magic.mp4?v=20ba9a7102";
+      film$.poster = poster || "movie/christmas-magic.jpg";
       film$.preload = "auto";
       film$.muted = true; // (till it's opened: then its voices, music and sounds, as the 🔊 says)
       film$.playsInline = true;
       film$.setAttribute("playsinline", "");
-      film$.setAttribute("aria-label", "Christmas Magic: Santa's Special Gift");
+      film$.setAttribute("aria-label", label || "Christmas Magic: Santa's Special Gift");
       box.appendChild(film$);
       canvas.style.display = "none";
       box.hidden = false;
@@ -876,7 +1197,7 @@
     if (ts - last < 33 || !still) return;
     last = ts;
     var t = now();
-    if (movie) return;
+    if (movie || robot) return;
     if (on3d) {
       layers.current = P.stageFrame(canvas, still, opts, t, clock);
       stageTime.current = { t: t, start: 0, lit: clock.lit.slice(), end: clock.blowAt != null ? clock.blowAt : clock.popAt, pace: PACE };
@@ -892,6 +1213,10 @@
   // still up, so the film never stutters to get them ready once it's playing
   var prepared = Promise.all([ready, start3d()]).then(function (r) {
     // a photo from a host that won't let it be used (only shown) can't go on the 3D stage: the flat 3D look
+    if (r[1] === "jarvis") {
+      $("stage").hidden = false; // (under the cover: it needs a size to draw)
+      return mountJarvis();
+    }
     var clean = true;
     try { still.getContext("2d").getImageData(0, 0, 1, 1); } catch (e) { clean = false; }
     if (r[1] && clean) {
